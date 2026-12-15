@@ -15,11 +15,6 @@ import com.opendays.data.EventEntity
 import com.opendays.databinding.ItemEventBinding
 import com.opendays.databinding.ItemEventHeaderBinding
 
-/**
- * 主列表 Adapter —— 双列卡片（对应参考界面的 Days Matter 风格）。
- *
- * 卡片结构：顶部彩色标题条（事件名 + 还有/已经）→ 中间大号天数 → 底部灰色日期条。
- */
 class EventAdapter(
     private val onEventClick: (EventEntity) -> Unit,
     private val onEventLongClick: (EventEntity) -> Unit,
@@ -61,10 +56,8 @@ class EventAdapter(
                 true
             }
 
-            // 顶部标题条：事件名 + 还有/已经/就是今天
             binding.textHeader.text = row.headerText
 
-            // 倒数/今天=蓝，正数/累计=橙
             val headerColorRes = when (row.state) {
                 FormatHelper.State.UPCOMING, FormatHelper.State.TODAY -> R.color.card_header_upcoming
                 FormatHelper.State.PASSED, FormatHelper.State.ACCUMULATED -> R.color.card_header_past
@@ -74,14 +67,12 @@ class EventAdapter(
                 gd.setColor(ContextCompat.getColor(context, headerColorRes))
             }
 
-            // 大号天数：今天显示「今天」，否则显示天数
             binding.textDayCount.text = if (row.isToday) {
                 context.getString(R.string.day_count_today)
             } else {
                 row.dayCount.toString()
             }
 
-            // 底部日期：yyyy-MM-dd 星期X
             binding.textDateLine.text = row.dateText
         }
     }
@@ -119,7 +110,6 @@ class EventAdapter(
     }
 }
 
-/** 重复标签文案；返回 null 表示不显示标签。放在顶层，供 CalendarViewModel / DetailActivity 复用 */
 internal fun repeatLabel(context: Context, type: RepeatResolver.RepeatType, interval: Int): String? =
     when (type) {
         RepeatResolver.RepeatType.NONE -> null

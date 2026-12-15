@@ -34,7 +34,8 @@ object DateHelper {
         val b = to.clone() as Calendar
         zeroTime(a)
         zeroTime(b)
-        return (a.timeInMillis - b.timeInMillis) / MILLIS_PER_DAY
+        // 返回 to - from：to 在 from 之后为正数，之前为负数
+        return (b.timeInMillis - a.timeInMillis) / MILLIS_PER_DAY
     }
 
     fun daysBetween(from: Date, to: Date): Long {

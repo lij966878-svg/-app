@@ -46,6 +46,16 @@ class CalendarAdapter(
             binding.tvLunar.alpha = alpha
             binding.tvLunar.text = cell.lunarText
 
+            // 节日：显示在农历下方，橙色小字
+            val holiday = cell.holidayText
+            if (holiday.isNullOrEmpty()) {
+                binding.tvHoliday.visibility = android.view.View.GONE
+            } else {
+                binding.tvHoliday.visibility = android.view.View.VISIBLE
+                binding.tvHoliday.alpha = alpha
+                binding.tvHoliday.text = holiday
+            }
+
             // 今天：主色加粗；选中：填充背景
             val isToday = cell.isToday
             binding.tvDay.setTextColor(

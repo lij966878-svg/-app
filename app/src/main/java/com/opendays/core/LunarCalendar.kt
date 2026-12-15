@@ -176,7 +176,7 @@ class LunarCalendar internal constructor(
             val target = cal.clone() as Calendar
             DateHelper.zeroTime(target)
 
-            var offset = DateHelper.daysBetween(target, BASE).toInt()
+            var offset = DateHelper.daysBetween(BASE, target).toInt()
             if (offset < 0) return LunarCalendar(MIN_YEAR, 1, 1, false)
 
             var y = MIN_YEAR

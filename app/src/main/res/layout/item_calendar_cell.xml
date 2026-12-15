@@ -28,6 +28,16 @@
         android:textSize="9sp"
         android:textColor="?android:attr/textColorSecondary" />
 
+    <TextView
+        android:id="@+id/tvHoliday"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textSize="9sp"
+        android:textColor="?attr/colorSecondary"
+        android:visibility="gone" />
+
     <View
         android:id="@+id/dot"
         android:layout_width="5dp"

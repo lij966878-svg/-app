@@ -35,7 +35,9 @@ object MonthGrid {
         /** 农历文案：初一显示月名（如「正月」），否则显示日名（如「十五」） */
         val lunarText: String,
         /** 该格是本月第几个自然日（用于外部按天索引），非本月为 -1 */
-        val dayOfMonthIndex: Int
+        val dayOfMonthIndex: Int,
+        /** 节日简称（如「中秋」「圣诞」），没有则为 null */
+        val holidayText: String? = null
     )
 
     /** 一个月的完整网格 */
@@ -113,7 +115,8 @@ object MonthGrid {
                     inCurrentMonth = inMonth,
                     isToday = DateHelper.daysBetween(date, todayZero) == 0L,
                     lunarText = lunarText,
-                    dayOfMonthIndex = if (inMonth) d else -1
+                    dayOfMonthIndex = if (inMonth) d else -1,
+                    holidayText = if (inMonth) Holidays.shortOf(date) else null
                 )
             )
         }

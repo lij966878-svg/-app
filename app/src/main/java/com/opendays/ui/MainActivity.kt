@@ -4,9 +4,12 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -40,6 +43,19 @@ class MainActivity : AppCompatActivity() {
 
         setSupportActionBar(binding.toolbar)
         supportActionBar?.title = getString(R.string.main_title)
+
+        // Android 15 (targetSdk 35) 强制 edge-to-edge：给顶栏和底栏补上系统栏 insets，
+        // 否则标题会和状态栏时间重叠（截图里的问题）。
+        ViewCompat.setOnApplyWindowInsetsListener(binding.appBar) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(v.paddingLeft, bars.top, v.paddingRight, v.paddingBottom)
+            insets
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bars.bottom)
+            insets
+        }
 
         binding.recyclerEvents.layoutManager = GridLayoutManager(this, 2)
         binding.recyclerEvents.adapter = adapter
@@ -189,5 +205,31 @@ class MainActivity : AppCompatActivity() {
 
     private fun openEdit(eventId: String?) {
         startActivity(EditActivity.intent(this, eventId))
+    }
+
+    // ---------------------------------------------------------------
+    // 主界面下滑添加日子
+    // ---------------------------------------------------------------
+
+    private var swipeStartY = 0f
+    private var swipeHandled = false
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                swipeStartY = ev.rawY
+                swipeHandled = false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!swipeHandled && ev.rawY - swipeStartY > 120f &&
+                    !binding.recyclerEvents.canScrollVertically(-1)
+                ) {
+                    swipeHandled = true
+                    openEdit(null)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> swipeHandled = false
+        }
+        return super.dispatchTouchEvent(ev)
     }
 }

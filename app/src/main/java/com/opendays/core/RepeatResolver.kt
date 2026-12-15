@@ -89,7 +89,7 @@ object RepeatResolver {
 
                 // 一直推到不早于今天
                 var guard = 0
-                while (DateHelper.daysBetween(lunarDate.toCalendar(), todayZero) < 0 && guard++ < 4000) {
+                while (DateHelper.daysBetween(lunarDate.toCalendar(), todayZero) > 0 && guard++ < 4000) {
                     repeat(step) {
                         lunarDate = if (type == RepeatType.MONTHLY) {
                             advanceLunarMonth(lunarDate)
@@ -127,7 +127,7 @@ object RepeatResolver {
         if (field == -1) return cur
 
         var guard = 0
-        while (DateHelper.daysBetween(cur, today) < 0 && guard++ < 10000) {
+        while (DateHelper.daysBetween(cur, today) > 0 && guard++ < 10000) {
             // 细节 ①：每 1 天 → 就是今天，直接跳出
             if (field == Calendar.DAY_OF_YEAR && step == 1) {
                 cur.timeInMillis = System.currentTimeMillis()

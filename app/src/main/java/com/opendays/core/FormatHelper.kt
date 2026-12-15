@@ -32,18 +32,18 @@ object FormatHelper {
         hasEndDate: Boolean = false,
         today: Calendar = DateHelper.todayZero()
     ): State {
-        val diffToDue = DateHelper.daysBetween(dueDate, today)   // 今天 - 目标
+        val diffToDue = DateHelper.daysBetween(today, dueDate)   // 目标 - 今天
         val isToday = diffToDue == 0L
 
         if (isToday) return State.TODAY
 
         // 目标在未来
-        if (diffToDue < 0) return State.UPCOMING
+        if (diffToDue > 0) return State.UPCOMING
 
         // 目标已过：若是区间事件且还没过结束日，仍是 PASSED（天数继续走）
         if (hasEndDate && endDate != null) {
-            val diffToEnd = DateHelper.daysBetween(endDate, today)
-            if (diffToEnd > 0) return State.ACCUMULATED
+            val diffToEnd = DateHelper.daysBetween(today, endDate)
+            if (diffToEnd < 0) return State.ACCUMULATED
         }
         return State.PASSED
     }
@@ -87,7 +87,8 @@ object FormatHelper {
         today: Calendar = DateHelper.todayZero(),
         includeDueDate: Boolean = false
     ): Long {
-        var days = kotlin.math.abs(DateHelper.daysBetween(dueDate, today))
+        // daysBetween(today, due)：未来为正、过去为负；取绝对值即天数
+        var days = kotlin.math.abs(DateHelper.daysBetween(today, dueDate))
         if (includeDueDate && days > 0) days += 1
         return days
     }
@@ -105,7 +106,7 @@ object FormatHelper {
         style: DateHelper.DateStyle = DateHelper.DateStyle.CN_MONTH_DAY_YEAR,
         today: Calendar = DateHelper.todayZero()
     ): String {
-        val isFuture = DateHelper.daysBetween(dueDate, today) <= 0
+        val isFuture = DateHelper.daysBetween(today, dueDate) >= 0
         val dueText = DateHelper.format(dueDate, style, lunar)
 
         if (!hasEndDate || endDate == null) {
@@ -141,9 +142,9 @@ object FormatHelper {
         var thisWeek = 0
         var passed = 0
         for (e in events) {
-            val d = DateHelper.daysBetween(e.dueDate, today)
-            if (d < 0 && d >= -7) thisWeek++
-            if (d > 0) passed++
+            val d = DateHelper.daysBetween(today, e.dueDate)
+            if (d > 0 && d <= 7) thisWeek++
+            if (d < 0) passed++
         }
         return buildString {
             append(events.size).append(" 个事件")
