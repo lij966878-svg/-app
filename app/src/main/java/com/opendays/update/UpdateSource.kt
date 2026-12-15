@@ -93,7 +93,8 @@ object UpdateSource {
                 apkUrl = apkUrl,
                 assetId = null,
                 apkSize = obj.get("size")?.asLong ?: 0L,
-                mandatory = obj.get("mandatory")?.asBoolean ?: false
+                mandatory = obj.get("mandatory")?.asBoolean ?: false,
+                sha256 = obj.stringOrNull("sha256")
             )
         } finally {
             conn.disconnect()
@@ -110,7 +111,10 @@ object UpdateSource {
         try {
             val code = conn.responseCode
             if (code == 404) {
-                return UpdateCheck.Failed("仓库或 Release 不存在（检查 owner/repo，私有仓库需配置 Token）")
+                return UpdateCheck.Failed(
+                    "无法读取更新源（仓库为私有，或 owner/repo 配置有误）。" +
+                            "需要应用内更新时，可把仓库设为公开，或改用公开清单地址。"
+                )
             }
             if (code == 401 || code == 403) {
                 return UpdateCheck.Failed("Token 无效或无权限（HTTP $code）", retryable = false)
@@ -132,6 +136,7 @@ object UpdateSource {
             var apkUrl: String? = null
             var assetId: Long? = null
             var size = 0L
+            var assetSha256: String? = null
             assets?.forEach { el ->
                 val a = el.asJsonObject
                 val name = a.get("name")?.asString.orEmpty()
@@ -139,20 +144,29 @@ object UpdateSource {
                     apkUrl = a.get("browser_download_url")?.asString
                     assetId = a.get("id")?.asLong
                     size = a.get("size")?.asLong ?: 0L
+                    assetSha256 = a.stringOrNull("digest")
+                        ?.removePrefix("sha256:")
+                        ?.takeIf { it.length == 64 }
                 }
             }
             if (apkUrl == null && assetId == null) {
                 return UpdateCheck.Failed("该 Release 没有上传 APK")
             }
 
+            val body = obj.get("body")?.asString.orEmpty()
+            val sha256 = assetSha256 ?: Regex(
+                """SHA-256\*{0,2}\s*[:：]\s*`?([a-fA-F0-9]{64})`?"""
+            ).find(body)?.groupValues?.getOrNull(1)
+
             return UpdateCheck.Available(
                 version = SemanticVersion.normalize(tag),
                 versionCode = 0,
-                changelog = obj.get("body")?.asString.orEmpty(),
+                changelog = body,
                 apkUrl = apkUrl,
                 assetId = assetId,
                 apkSize = size,
-                mandatory = false
+                mandatory = false,
+                sha256 = sha256
             )
         } finally {
             conn.disconnect()
@@ -174,5 +188,11 @@ object UpdateSource {
             }
         }
         return conn
+    }
+
+    private fun com.google.gson.JsonObject.stringOrNull(key: String): String? {
+        val el = get(key) ?: return null
+        if (el.isJsonNull || !el.isJsonPrimitive) return null
+        return el.asString.takeIf { it.isNotBlank() }
     }
 }

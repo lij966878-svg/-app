@@ -130,7 +130,8 @@ object RepeatResolver {
         while (DateHelper.daysBetween(cur, today) > 0 && guard++ < 10000) {
             // 细节 ①：每 1 天 → 就是今天，直接跳出
             if (field == Calendar.DAY_OF_YEAR && step == 1) {
-                cur.timeInMillis = System.currentTimeMillis()
+                // 必须用调用方传入的 today（而不是系统时间），否则测试与计算都会错位
+                cur.timeInMillis = today.timeInMillis
                 DateHelper.zeroTime(cur)
                 break
             }

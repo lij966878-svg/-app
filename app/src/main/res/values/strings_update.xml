@@ -20,6 +20,7 @@
     <string name="update_install">立即安装</string>
     <string name="update_install_failed">安装请求未能发出，请检查系统设置</string>
     <string name="update_need_install_permission">需要先允许「安装未知应用」，已为你打开设置页</string>
+    <string name="update_signer_mismatch">新安装包与当前应用签名不一致，覆盖安装会被系统拒绝；为避免卸载丢数据，已停止安装。</string>
     <string name="update_backup_done">已自动备份当前数据：%1$s</string>
     <string name="update_later">以后再说</string>
     <string name="update_retry">重试</string>

@@ -231,12 +231,15 @@ class RepeatResolverTest {
     @Test
     fun `所有重复类型都能返回非空结果`() {
         val due = cal(2026, 6, 1)
-        RepeatResolver.RepeatType.entries.forEach { type ->
+        // NONE 语义是「原样返回原日期」，不参与「推进到今天以后」的约束
+        RepeatResolver.RepeatType.entries
+            .filter { it != RepeatResolver.RepeatType.NONE }
+            .forEach { type ->
             val result = RepeatResolver.nextOccurrence(due, type, 1, false, today)
             assertNotNull("${type.label} 返回 null", result)
             assertTrue(
                 "${type.label} 结果应不早于今天",
-                DateHelper.daysBetween(result, today) <= 0
+                DateHelper.daysBetween(today, result) >= 0
             )
         }
     }

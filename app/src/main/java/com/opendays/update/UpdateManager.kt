@@ -1,6 +1,10 @@
 package com.opendays.update
 
 import android.content.Context
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.Log
 import com.opendays.App
 import com.opendays.BuildConfig
@@ -108,6 +112,7 @@ object UpdateManager {
             file.writeText(json, Charsets.UTF_8)
 
             pruneOldBackups(dir, keep = 5)
+            mirrorToPublicDownloads(context, file)
             Log.i(TAG, "更新前备份完成：${file.absolutePath} (${file.length()} bytes)")
             file
         } catch (e: Exception) {
@@ -128,4 +133,38 @@ object UpdateManager {
     /** 备份目录，给设置页展示用 */
     fun backupDir(context: Context): File =
         File(context.getExternalFilesDir(null), "backups")
+
+    /**
+     * 再往手机公共「下载/OpenDaysBackups」放一份。
+     *
+     * app 专属的 Android/data 目录在卸载或部分系统清理工具下可能一起消失；
+     * 公共 Downloads 下的备份在卸载后仍在，最坏情况能手动导回来。
+     * Android 10+ 走 MediaStore，无需存储权限；更低版本忽略该镜像。
+     */
+    private fun mirrorToPublicDownloads(context: Context, file: File) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        try {
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, file.name)
+                put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                put(
+                    MediaStore.Downloads.RELATIVE_PATH,
+                    Environment.DIRECTORY_DOWNLOADS + "/OpenDaysBackups"
+                )
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+            resolver.openOutputStream(uri)?.use { out ->
+                file.inputStream().use { input -> input.copyTo(out) }
+            }
+            val done = ContentValues().apply {
+                put(MediaStore.Downloads.IS_PENDING, 0)
+            }
+            resolver.update(uri, done, null, null)
+            Log.i(TAG, "更新前备份已镜像到公共下载目录：${file.name}")
+        } catch (e: Exception) {
+            Log.w(TAG, "镜像备份到公共下载目录失败（不影响更新）", e)
+        }
+    }
 }

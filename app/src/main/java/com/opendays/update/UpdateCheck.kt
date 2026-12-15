@@ -21,7 +21,9 @@ sealed interface UpdateCheck {
         /** 文件大小（字节），0 表示未知 */
         val apkSize: Long,
         /** 是否强制更新（清单里可指定） */
-        val mandatory: Boolean
+        val mandatory: Boolean,
+        /** 期望的 APK SHA-256（十六进制）；null 表示更新源没有提供 */
+        val sha256: String? = null
     ) : UpdateCheck
 
     /** 检查失败 */

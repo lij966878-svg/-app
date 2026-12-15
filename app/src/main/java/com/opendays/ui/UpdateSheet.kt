@@ -53,7 +53,9 @@ class UpdateSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.btnAction.setOnClickListener { onPrimaryAction() }
+        binding.btnAction.setOnClickListener {
+            if (available == null) startCheck() else onPrimaryAction()
+        }
         binding.btnLater.setOnClickListener { dismiss() }
         startCheck()
     }
@@ -61,6 +63,8 @@ class UpdateSheet : BottomSheetDialogFragment() {
     // ---------------------------------------------------------------
 
     private fun startCheck() {
+        available = null
+        downloadedApk = null
         showState(State.CHECKING)
         lifecycleScope.launch {
             val result = UpdateManager.check(requireContext(), manual)
@@ -97,6 +101,7 @@ class UpdateSheet : BottomSheetDialogFragment() {
         binding.progress.visibility = View.GONE
         binding.btnAction.text = getString(R.string.update_download)
         binding.btnAction.isEnabled = true
+        binding.btnAction.setOnClickListener { onPrimaryAction() }
 
         if (info.apkSize > 0) {
             binding.tvSize.text = String.format(
@@ -133,7 +138,7 @@ class UpdateSheet : BottomSheetDialogFragment() {
                 val apk = UpdateDownloader.download(
                     context = requireContext(),
                     info = info,
-                    expectedSha256 = null
+                    expectedSha256 = info.sha256
                 ) { done, total ->
                     // 回调在 IO 线程，切回主线程刷 UI
                     activity?.runOnUiThread {
@@ -187,6 +192,11 @@ class UpdateSheet : BottomSheetDialogFragment() {
     private fun install(apk: java.io.File, info: UpdateCheck.Available) {
         val context = requireContext()
 
+        if (!ApkInstaller.isSameSigner(context, apk)) {
+            showMessage(getString(R.string.update_signer_mismatch))
+            return
+        }
+
         if (ApkInstaller.needsUnknownSourcePermission(context)) {
             showMessage(getString(R.string.update_need_install_permission))
             ApkInstaller.openUnknownSourceSettings(context)
@@ -229,12 +239,13 @@ class UpdateSheet : BottomSheetDialogFragment() {
     }
 
     private fun showMessage(text: String) {
+        available = null
+        downloadedApk = null
         binding.tvChangelog.visibility = View.VISIBLE
         binding.tvChangelog.text = text
         binding.progress.visibility = View.GONE
         binding.btnAction.text = getString(R.string.update_retry)
         binding.btnAction.isEnabled = true
-        binding.btnAction.setOnClickListener { startCheck() }
     }
 
     override fun onDestroyView() {
