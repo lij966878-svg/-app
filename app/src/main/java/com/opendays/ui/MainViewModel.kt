@@ -65,7 +65,11 @@ data class EventRow(
     val repeat: RepeatResolver.RepeatType,
     val repeatInterval: Int,
     /** 今天 - 目标日期；负数=未来，0=今天，正数=已过。只用于排序 */
-    val dayOffset: Long
+    val dayOffset: Long,
+    /** 卡片头部文案：事件名 + 还有/已经/就是今天 */
+    val headerText: String = "",
+    /** 卡片底部日期文案：yyyy-MM-dd 星期X */
+    val dateText: String = ""
 )
 
 /** 主列表页完整状态 */
@@ -145,12 +149,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val pinned = rows.filter { it.entity.alwaysOnTop }
         val others = rows.filterNot { it.entity.alwaysOnTop }
 
+        // 新界面（双列卡片）不显示分组头，置顶的排前面即可
         val listRows: List<ListRow> = buildList {
-            if (pinned.isNotEmpty()) {
-                add(ListRow.Header(HeaderTitle.PINNED))
-                pinned.forEach { add(ListRow.Event(it)) }
-                if (others.isNotEmpty()) add(ListRow.Header(HeaderTitle.OTHERS))
-            }
+            pinned.forEach { add(ListRow.Event(it)) }
             others.forEach { add(ListRow.Event(it)) }
         }
 
@@ -197,6 +198,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             today = today
         )
 
+        val suffix = when (state) {
+            FormatHelper.State.TODAY -> "就是今天"
+            FormatHelper.State.UPCOMING -> "还有"
+            FormatHelper.State.PASSED,
+            FormatHelper.State.ACCUMULATED -> "已经"
+        }
+
         return EventRow(
             entity = this,
             state = state,
@@ -222,7 +230,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             isToday = state == FormatHelper.State.TODAY,
             repeat = repeat,
             repeatInterval = if (interval <= 0) 1 else interval,
-            dayOffset = DateHelper.daysBetween(due, today)
+            dayOffset = DateHelper.daysBetween(due, today),
+            headerText = name + suffix,
+            dateText = DateHelper.format(due, DateHelper.DateStyle.ISO_DASH) + " " +
+                    DateHelper.weekdayName(due)
         )
     }
 

@@ -8,6 +8,12 @@
     <string name="app_name">倒数日</string>
     <string name="main_title">倒数日</string>
 
+    <!-- 底部导航 -->
+    <string name="nav_events">倒数日</string>
+    <string name="nav_calendar">日历</string>
+    <string name="nav_calculator">日期计算</string>
+    <string name="nav_more">更多</string>
+
     <!-- 溢出菜单 -->
     <string name="menu_settings">设置</string>
     <string name="menu_trash">回收站</string>

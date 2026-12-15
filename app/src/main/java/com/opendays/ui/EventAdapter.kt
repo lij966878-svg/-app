@@ -1,14 +1,13 @@
 package com.opendays.ui
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
-import androidx.core.view.isVisible
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.color.MaterialColors
 import com.opendays.R
 import com.opendays.core.FormatHelper
 import com.opendays.core.RepeatResolver
@@ -17,15 +16,9 @@ import com.opendays.databinding.ItemEventBinding
 import com.opendays.databinding.ItemEventHeaderBinding
 
 /**
- * 主列表 Adapter。
+ * 主列表 Adapter —— 双列卡片（对应参考界面的 Days Matter 风格）。
  *
- * 混合两种行：分组头（[ListRow.Header]）和事件卡片（[ListRow.Event]）。
- * 用 [ListAdapter] + [DiffUtil]，业务数据全是现成的，这里只做「往 View 上写」，
- * 没有任何日期计算 —— 所以深色模式、字体缩放都只是布局的事。
- *
- * @param onEventClick 点卡片
- * @param onEventLongClick 长按卡片（返回 true 表示已消费）
- * @param onTogglePin 点星标
+ * 卡片结构：顶部彩色标题条（事件名 + 还有/已经）→ 中间大号天数 → 底部灰色日期条。
  */
 class EventAdapter(
     private val onEventClick: (EventEntity) -> Unit,
@@ -54,10 +47,6 @@ class EventAdapter(
         }
     }
 
-    // ------------------------------------------------------------------
-    // 事件卡片
-    // ------------------------------------------------------------------
-
     private inner class EventViewHolder(
         private val binding: ItemEventBinding
     ) : RecyclerView.ViewHolder(binding.root) {
@@ -72,49 +61,30 @@ class EventAdapter(
                 true
             }
 
-            // 左侧大号天数：今天只显示「今天」，其余显示格式化后的天数
+            // 顶部标题条：事件名 + 还有/已经/就是今天
+            binding.textHeader.text = row.headerText
+
+            // 倒数/今天=蓝，正数/累计=橙
+            val headerColorRes = when (row.state) {
+                FormatHelper.State.UPCOMING, FormatHelper.State.TODAY -> R.color.card_header_upcoming
+                FormatHelper.State.PASSED, FormatHelper.State.ACCUMULATED -> R.color.card_header_past
+            }
+            binding.textHeader.setBackgroundResource(R.drawable.bg_card_header)
+            (binding.textHeader.background as? GradientDrawable)?.let { gd ->
+                gd.setColor(ContextCompat.getColor(context, headerColorRes))
+            }
+
+            // 大号天数：今天显示「今天」，否则显示天数
             binding.textDayCount.text = if (row.isToday) {
                 context.getString(R.string.day_count_today)
             } else {
                 row.dayCount.toString()
             }
-            binding.textDayCount.setTextColor(statusColor(binding.textDayCount, row.state))
 
-            // 中间：标题 + 日期行
-            binding.textHeadline.text = row.headline
-            binding.textDateLine.text = row.dateLine
-
-            // 重复标签
-            val repeatText = repeatLabel(context, row.repeat, row.repeatInterval)
-            binding.textRepeatTag.isVisible = repeatText != null
-            binding.textRepeatTag.text = repeatText.orEmpty()
-
-            // 右侧星标：entity.unStar 表示用户主动去掉了星标，那就别显示
-            binding.btnStar.isVisible = !entity.unStar
-            binding.btnStar.setImageResource(
-                if (entity.alwaysOnTop) R.drawable.ic_star_filled else R.drawable.ic_star_outline
-            )
-            binding.btnStar.contentDescription = context.getString(
-                if (entity.alwaysOnTop) R.string.action_unpin else R.string.action_pin
-            )
-            binding.btnStar.setOnClickListener { onTogglePin(entity) }
-        }
-
-        /**
-         * 状态色：倒数用主色、今天用强调色、已过与累计用灰色。
-         * 全部从主题里取，深色模式自动跟随。
-         */
-        private fun statusColor(view: View, state: FormatHelper.State): Int = when (state) {
-            FormatHelper.State.UPCOMING -> MaterialColors.getColor(view, com.google.android.material.R.attr.colorPrimary)
-            FormatHelper.State.TODAY -> MaterialColors.getColor(view, com.google.android.material.R.attr.colorTertiary)
-            FormatHelper.State.PASSED,
-            FormatHelper.State.ACCUMULATED -> MaterialColors.getColor(view, com.google.android.material.R.attr.colorOnSurfaceVariant)
+            // 底部日期：yyyy-MM-dd 星期X
+            binding.textDateLine.text = row.dateText
         }
     }
-
-    // ------------------------------------------------------------------
-    // 分组头
-    // ------------------------------------------------------------------
 
     private class HeaderViewHolder(
         private val binding: ItemEventHeaderBinding
@@ -129,10 +99,6 @@ class EventAdapter(
             )
         }
     }
-
-    // ------------------------------------------------------------------
-    // DiffUtil
-    // ------------------------------------------------------------------
 
     private object RowDiff : DiffUtil.ItemCallback<ListRow>() {
 

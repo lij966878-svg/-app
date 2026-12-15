@@ -1,36 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  深色配色：与 values/colors.xml 同名的 md_* 角色，只换值不换名。
-  Theme.OpenDays 是 Material3.DayNight，系统切深色时自动生效。
--->
 <resources>
+    <color name="md_primary">#A8C8FF</color>
+    <color name="md_on_primary">#0A2A4D</color>
+    <color name="md_primary_container">#1D3557</color>
+    <color name="md_on_primary_container">#D6E8FF</color>
 
-    <color name="md_primary">#FFB4A0</color>
-    <color name="md_on_primary">#5F1607</color>
-    <color name="md_primary_container">#7D2E1B</color>
-    <color name="md_on_primary_container">#FFDAD1</color>
+    <color name="md_secondary">#FFB77A</color>
+    <color name="md_on_secondary">#4A2400</color>
+    <color name="md_secondary_container">#5C3A00</color>
+    <color name="md_on_secondary_container">#FFE2C8</color>
 
-    <color name="md_secondary">#E7BDB1</color>
-    <color name="md_on_secondary">#442A23</color>
-    <color name="md_secondary_container">#5D4037</color>
-    <color name="md_on_secondary_container">#FFDAD0</color>
-
-    <color name="md_tertiary">#E6C36A</color>
-    <color name="md_on_tertiary">#402D00</color>
-    <color name="md_tertiary_container">#5C4500</color>
-    <color name="md_on_tertiary_container">#FFDF9E</color>
+    <color name="md_tertiary">#FFB77A</color>
+    <color name="md_on_tertiary">#4A2400</color>
+    <color name="md_tertiary_container">#5C3A00</color>
+    <color name="md_on_tertiary_container">#FFE2C8</color>
 
     <color name="md_error">#FFB4AB</color>
     <color name="md_on_error">#690005</color>
     <color name="md_error_container">#93000A</color>
     <color name="md_on_error_container">#FFDAD6</color>
 
-    <color name="md_background">#1A1210</color>
-    <color name="md_on_background">#F0E0DA</color>
-    <color name="md_surface">#221A17</color>
-    <color name="md_on_surface">#F0E0DA</color>
-    <color name="md_surface_variant">#53433F</color>
-    <color name="md_on_surface_variant">#D8C2BC</color>
-    <color name="md_outline">#A08C88</color>
+    <color name="md_background">#121212</color>
+    <color name="md_on_background">#E6E6E6</color>
+    <color name="md_surface">#1C1C1C</color>
+    <color name="md_on_surface">#E6E6E6</color>
+    <color name="md_surface_variant">#2C2C2C</color>
+    <color name="md_on_surface_variant">#B0B0B0</color>
+    <color name="md_outline">#555555</color>
 
+    <color name="card_header_upcoming">#3485E4</color>
+    <color name="card_header_past">#F2851E</color>
+    <color name="card_header_today">#3485E4</color>
 </resources>
