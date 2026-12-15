@@ -10,6 +10,7 @@ local.properties
 *.keystore
 release.jks
 keystore.properties
+.keystore.base64
 
 # 构建产物
 build/
