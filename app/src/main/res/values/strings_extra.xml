@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ================= 设置页 ================= -->
+    <string name="settings_title">设置</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_section_data">数据</string>
+    <string name="settings_theme">深色模式</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_trash">回收站</string>
+    <string name="settings_purge_trash">清理过期回收站</string>
+    <string name="settings_purge_confirm">超过保留期限的事件会被永久删除，无法恢复。</string>
+    <string name="settings_purge_do">清理</string>
+    <string name="settings_purge_done">已清理过期事件</string>
+    <string name="settings_purge_failed">清理失败</string>
+    <string name="settings_about_note">本应用不含内购、广告与云同步；所有数据只保存在本机。</string>
+
+    <!-- ================= 日期计算器 ================= -->
+    <string name="calculator_title">日期计算器</string>
+    <string name="calculator_tab_interval">日期间隔</string>
+    <string name="calculator_tab_offset">日期推算</string>
+    <string name="calculator_pick_start">选择起始日期</string>
+    <string name="calculator_pick_end">选择结束日期</string>
+    <string name="calculator_pick_base">选择基准日期</string>
+    <string name="calculator_offset_days">天数</string>
+    <string name="calculator_after">之后</string>
+    <string name="calculator_before">之前</string>
+    <string name="calculator_same_day">同一天</string>
+    <string name="calculator_interval_fmt">%1$d 天%2$s</string>
+    <string name="calculator_lunar_fmt">农历：%1$s → %2$s</string>
+    <string name="calculator_offset_fmt">%1$s %2$s</string>
+    <string name="calculator_lunar_single_fmt">农历 %1$s</string>
+
+    <!-- ================= 回收站 ================= -->
+    <string name="trash_title">回收站</string>
+    <string name="trash_subtitle_fmt">%1$d 个事件 · 保留 %2$d 天</string>
+    <string name="trash_restore">恢复</string>
+    <string name="trash_delete_forever">永久删除</string>
+    <string name="trash_delete_confirm_fmt">「%1$s」将被永久删除，无法恢复。</string>
+    <string name="trash_delete_done">已永久删除</string>
+    <string name="trash_restored">已恢复</string>
+    <string name="trash_action_failed">操作失败</string>
+    <string name="trash_empty">回收站是空的</string>
+
+    <!-- ================= 导入导出 ================= -->
+    <string name="io_title">备份与恢复</string>
+    <string name="io_hint">导出为 JSON 文件；导入时会按事件 ID 去重，较新的覆盖较旧的。</string>
+    <string name="io_export">导出全部事件</string>
+    <string name="io_import">从文件导入</string>
+    <string name="io_export_done">已导出</string>
+    <string name="io_export_failed">导出失败</string>
+    <string name="io_import_done">导入完成：新增 %1$d，更新 %2$d，跳过 %3$d</string>
+    <string name="io_import_failed">导入失败</string>
+
+    <!-- ================= 小组件 ================= -->
+    <string name="widget_description">在桌面显示最近的一个倒数日</string>
+    <string name="widget_loading">加载中…</string>
+    <string name="widget_empty">还没有事件</string>
+
+    <!-- ================= 提醒 ================= -->
+    <string name="reminder_generic">有一件事需要你看一下</string>
+    <string name="reminder_channel_name">事件提醒</string>
+
+</resources>

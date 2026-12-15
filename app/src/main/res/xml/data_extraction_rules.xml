@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ 的备份/迁移规则。
+
+  覆盖「云备份」与「设备间迁移」两种场景，
+  同样把数据库与偏好纳进来，保证换机不丢事件。
+-->
+<data-extraction-rules>
+
+    <cloud-backup>
+        <include domain="database" path="opendays.db" />
+        <include domain="database" path="opendays.db-shm" />
+        <include domain="database" path="opendays.db-wal" />
+        <include domain="sharedpref" path="com.opendays.ui.prefs.xml" />
+        <include domain="sharedpref" path="update_prefs.xml" />
+        <include domain="external" path="backups/" />
+    </cloud-backup>
+
+    <device-transfer>
+        <include domain="database" path="opendays.db" />
+        <include domain="database" path="opendays.db-shm" />
+        <include domain="database" path="opendays.db-wal" />
+        <include domain="sharedpref" path="com.opendays.ui.prefs.xml" />
+        <include domain="sharedpref" path="update_prefs.xml" />
+        <include domain="external" path="backups/" />
+    </device-transfer>
+
+</data-extraction-rules>

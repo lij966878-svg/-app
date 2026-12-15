@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    编辑页 / 详情页 / 重复弹窗的字符串资源。
+
+    文件刻意独立命名（strings_edit.xml），所有 key 统一带 edit_ / repeat_ / detail_ 前缀，
+    避免与仓库里其他人维护的 strings.xml 撞名。
+
+    约束：
+      - .kt 文件里不允许出现中文字面量，UI 文案一律从这里取。
+      - array「edit_date_style_labels」的顺序必须与
+        EditViewModel.DATE_STYLE_OPTIONS 完全一致（下拉索引 ←→ DateStyle 枚举靠下标对应）。
+-->
+<resources>
+
+    <!-- ===================== 通用 ===================== -->
+    <string name="action_back">返回</string>
+
+    <!-- ===================== 编辑页：标题与动作 ===================== -->
+    <string name="edit_title_create">新建事件</string>
+    <string name="edit_title_edit">编辑事件</string>
+    <string name="edit_action_save">保存</string>
+
+    <!-- ===================== 编辑页：字段标签 ===================== -->
+    <string name="edit_label_name">事件名</string>
+    <string name="edit_hint_name">请输入事件名</string>
+    <string name="edit_label_due_date">目标日期</string>
+    <string name="edit_label_end_date">结束日期</string>
+    <string name="edit_label_lunar">农历</string>
+    <string name="edit_label_range">区间事件</string>
+    <string name="edit_label_repeat">重复</string>
+    <string name="edit_label_precise">精确时间</string>
+    <string name="edit_label_include_due">包含当天</string>
+    <string name="edit_label_always_on_top">置顶</string>
+    <string name="edit_label_date_style">日期格式</string>
+    <string name="edit_label_preview">预览</string>
+    <string name="edit_value_unset">未选择</string>
+
+    <!-- ===================== 编辑页：校验与提示 ===================== -->
+    <string name="edit_error_name_empty">事件名不能为空</string>
+    <string name="edit_error_end_missing">请先选择结束日期</string>
+    <string name="edit_error_end_before_due">结束日期不能早于目标日期</string>
+    <string name="edit_error_load_failed">事件读取失败</string>
+    <string name="edit_error_save_failed">保存失败</string>
+
+    <!-- ===================== 编辑页：选择器 ===================== -->
+    <string name="edit_picker_due_title">选择目标日期</string>
+    <string name="edit_picker_end_title">选择结束日期</string>
+    <string name="edit_picker_time_title">选择时间</string>
+    <string name="edit_time_value_fmt">%1$02d:%2$02d</string>
+
+    <!--
+        常用的 6 种日期格式，下标 ←→ DateStyle：
+          0 ISO_DASH / 1 CN_FULL / 2 DOT / 3 CN_MONTH_DAY / 4 DOT_WEEKDAY / 5 LUNAR_OR_WEEKDAY
+    -->
+    <string-array name="edit_date_style_labels">
+        <item>2026-03-01（连字符）</item>
+        <item>2026年3月1日（中文全称）</item>
+        <item>2026.3.1（点分）</item>
+        <item>3月1日（月日）</item>
+        <item>2026.3.1 日（点分加星期）</item>
+        <item>农历 / 星期</item>
+    </string-array>
+
+    <!-- ===================== 重复弹窗 ===================== -->
+    <string name="repeat_dialog_title">重复</string>
+    <string name="repeat_none">不重复</string>
+    <string name="repeat_weekly">每周</string>
+    <string name="repeat_monthly">每月</string>
+    <string name="repeat_yearly">每年</string>
+    <string name="repeat_every_n_days">每 N 天</string>
+    <string name="repeat_label_interval">间隔天数</string>
+    <string name="repeat_helper_interval">1 ~ 365</string>
+    <string name="repeat_error_interval">间隔需在 1 到 365 之间</string>
+    <!-- 编辑页按钮 / 详情页重复行共用：每周（间隔 1） -->
+    <string name="repeat_summary_fmt">%1$s（间隔 %2$d）</string>
+
+    <!-- ===================== 详情页 ===================== -->
+    <string name="detail_title">事件详情</string>
+    <string name="detail_today">今天</string>
+    <string name="detail_day_unit">天</string>
+    <string name="detail_lunar_fmt">农历 %1$s · %2$s年</string>
+    <string name="detail_countdown_fmt">倒计时 %1$s</string>
+    <string name="detail_meta_fmt">创建于 %1$s · 最后修改 %2$s</string>
+    <string name="detail_action_edit">编辑</string>
+    <string name="detail_action_pin">置顶</string>
+    <string name="detail_action_unpin">取消置顶</string>
+    <string name="detail_action_delete">删除</string>
+    <string name="detail_delete_title">移到回收站</string>
+    <string name="detail_delete_message_fmt">事件将移入回收站，%1$d 天后自动清理。</string>
+    <string name="detail_not_found">事件不存在或已被删除</string>
+    <string name="detail_error_load_failed">事件读取失败</string>
+    <string name="detail_save_failed">操作失败</string>
+
+</resources>

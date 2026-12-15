@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  浅色配色：柔和米色底 + 珊瑚主色。
+  只在这里定义一次色值，布局一律用 ?attr/... 引用主题角色，
+  深色模式由 values-night/colors.xml 覆盖同名 md_* 角色。
+  不做换肤 / 换色入口。
+-->
+<resources>
+
+    <!-- 品牌基色（只给设计对照用，组件请用下面的 md_* 角色） -->
+    <color name="brand_coral">#E0785F</color>
+    <color name="brand_coral_soft">#FFDAD1</color>
+    <color name="brand_beige">#FFF8F4</color>
+    <color name="brand_beige_light">#FFFBF8</color>
+    <color name="brand_beige_deep">#F3E0D9</color>
+    <color name="brand_ink">#221A17</color>
+
+    <!-- Material 3 色角色 —— 浅色 -->
+    <color name="md_primary">#E0785F</color>
+    <color name="md_on_primary">#FFFFFFFF</color>
+    <color name="md_primary_container">#FFDAD1</color>
+    <color name="md_on_primary_container">#3B0900</color>
+
+    <color name="md_secondary">#77574E</color>
+    <color name="md_on_secondary">#FFFFFFFF</color>
+    <color name="md_secondary_container">#F5DED5</color>
+    <color name="md_on_secondary_container">#2C1510</color>
+
+    <color name="md_tertiary">#7A5900</color>
+    <color name="md_on_tertiary">#FFFFFFFF</color>
+    <color name="md_tertiary_container">#FFDF9E</color>
+    <color name="md_on_tertiary_container">#261A00</color>
+
+    <color name="md_error">#BA1A1A</color>
+    <color name="md_on_error">#FFFFFFFF</color>
+    <color name="md_error_container">#FFDAD6</color>
+    <color name="md_on_error_container">#410002</color>
+
+    <color name="md_background">#FFF8F4</color>
+    <color name="md_on_background">#221A17</color>
+    <color name="md_surface">#FFFBF8</color>
+    <color name="md_on_surface">#221A17</color>
+    <color name="md_surface_variant">#F3E0D9</color>
+    <color name="md_on_surface_variant">#53433F</color>
+    <color name="md_outline">#857370</color>
+
+</resources>

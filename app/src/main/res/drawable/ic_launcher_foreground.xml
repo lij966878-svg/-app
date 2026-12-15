@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  启动图标前景层 —— 一张「日历卡片」，其中某一天被标记成实心。
+
+  设计意图：
+    · 卡片 = 日历；一排圆点 = 日期格子；其中一个实心点 = 「就是这一天」
+    · 与「倒数某个日子还剩多少天」的应用定位直接对应，不依赖文字
+    · 全部是几何形状，缩到 48dp 仍可辨认
+
+  108×108 视口。自适应图标的安全区是中心 72×72（18..90）。
+  卡片本身在 26..82，外面再包一层 1.12 倍缩放，最终约占 66% 宽度，
+  既有足够的视觉份量，又不会被任何形状的遮罩切到。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="1.12"
+        android:scaleY="1.12">
+
+        <!-- 日历卡片本体（米白） -->
+        <path
+            android:fillColor="#FFF8F4"
+            android:pathData="M36,25 h36 a10,10 0 0 1 10,10 v39 a10,10 0 0 1 -10,10 h-36 a10,10 0 0 1 -10,-10 v-39 a10,10 0 0 1 10,-10 z" />
+
+        <!-- 顶部装订条（珊瑚，仅上方两角圆） -->
+        <path
+            android:fillColor="#E0785F"
+            android:pathData="M36,25 h36 a10,10 0 0 1 10,10 v10 h-56 v-10 a10,10 0 0 1 10,-10 z" />
+
+        <!-- 两个装订环（米白圆点，落在装订条上） -->
+        <path
+            android:fillColor="#FFF8F4"
+            android:pathData="M41,33 m-3,0 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 z" />
+        <path
+            android:fillColor="#FFF8F4"
+            android:pathData="M67,33 m-3,0 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 z" />
+
+        <!-- 日期格子：浅珊瑚（未标记的日子） -->
+        <path
+            android:fillColor="#F6BBA9"
+            android:pathData="M39,53 m-4,0 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z" />
+        <path
+            android:fillColor="#F6BBA9"
+            android:pathData="M55,53 m-4,0 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z" />
+        <path
+            android:fillColor="#F6BBA9"
+            android:pathData="M71,53 m-4,0 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z" />
+        <path
+            android:fillColor="#F6BBA9"
+            android:pathData="M39,67 m-4,0 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z" />
+        <path
+            android:fillColor="#F6BBA9"
+            android:pathData="M55,67 m-4,0 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z" />
+
+        <!-- 被标记的那一天：浅珊瑚光环 + 米白间隙 + 实心珊瑚 -->
+        <path
+            android:fillColor="#F6BBA9"
+            android:pathData="M71,67 m-8.5,0 a8.5,8.5 0 1 0 17,0 a8.5,8.5 0 1 0 -17,0 z" />
+        <path
+            android:fillColor="#FFF8F4"
+            android:pathData="M71,67 m-6.5,0 a6.5,6.5 0 1 0 13,0 a6.5,6.5 0 1 0 -13,0 z" />
+        <path
+            android:fillColor="#E0785F"
+            android:pathData="M71,67 m-4.5,0 a4.5,4.5 0 1 0 9,0 a4.5,4.5 0 1 0 -9,0 z" />
+
+    </group>
+</vector>

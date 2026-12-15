@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  云备份规则（Android 12 以下用 backup_rules，12+ 用 data_extraction_rules）。
+
+  明确把 Room 数据库和 SharedPreferences 纳入备份：
+  换机 / 重装后系统能自动恢复事件数据。
+-->
+<full-backup-content>
+
+    <!-- 数据库：最重要 -->
+    <include
+        domain="database"
+        path="opendays.db" />
+    <include
+        domain="database"
+        path="opendays.db-shm" />
+    <include
+        domain="database"
+        path="opendays.db-wal" />
+
+    <!-- 偏好设置（主题、日期格式、跳过版本等） -->
+    <include
+        domain="sharedpref"
+        path="com.opendays.ui.prefs.xml" />
+    <include
+        domain="sharedpref"
+        path="update_prefs.xml" />
+
+    <!-- 外部私有目录里的备份 JSON -->
+    <include
+        domain="external"
+        path="backups/" />
+
+</full-backup-content>

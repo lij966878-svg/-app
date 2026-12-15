@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  中文文案（默认语言）。英文见 values-en/strings.xml。
+  代码里禁止硬编码中文，所有界面文案都必须从这里取。
+-->
+<resources>
+
+    <string name="app_name">倒数日</string>
+    <string name="main_title">倒数日</string>
+
+    <!-- 溢出菜单 -->
+    <string name="menu_settings">设置</string>
+    <string name="menu_trash">回收站</string>
+    <string name="menu_calculator">日期计算器</string>
+    <string name="menu_import_export">导入/导出</string>
+
+    <!-- 分类筛选 Chip -->
+    <string name="chip_all">全部</string>
+    <string name="category_birthday">生日</string>
+    <string name="category_anniversary">纪念日</string>
+    <string name="category_exam">考试</string>
+    <string name="category_countdown">倒数</string>
+    <string name="category_upcount">正数</string>
+
+    <!-- 分组头 -->
+    <string name="header_pinned">置顶</string>
+    <string name="header_others">其他</string>
+
+    <!-- 操作 -->
+    <string name="action_pin">置顶</string>
+    <string name="action_unpin">取消置顶</string>
+    <string name="action_move_to_trash">移到回收站</string>
+    <string name="action_edit">编辑</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_undo">撤销</string>
+
+    <!-- 卡片 / 空状态 -->
+    <string name="day_count_today">今天</string>
+    <string name="empty_hint">还没有事件，点右下角 + 添加</string>
+    <string name="fab_add">新建事件</string>
+    <string name="snackbar_moved_to_trash">已移到回收站</string>
+    <string name="msg_feature_pending">该功能待实现</string>
+
+    <!-- 重复标签 -->
+    <string name="repeat_weekly">每周</string>
+    <string name="repeat_monthly">每月</string>
+    <string name="repeat_yearly">每年</string>
+    <string name="repeat_every_n_days">每 %1$d 天</string>
+    <string name="repeat_every_n_weeks">每 %1$d 周</string>
+    <string name="repeat_every_n_months">每 %1$d 月</string>
+    <string name="repeat_every_n_years">每 %1$d 年</string>
+
+</resources>

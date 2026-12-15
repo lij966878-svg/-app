@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ================= 日历 ================= -->
+    <string name="calendar_title">日历</string>
+    <string name="calendar_prev_month">上一个月</string>
+    <string name="calendar_next_month">下一个月</string>
+    <string name="calendar_back_to_today">回到今天</string>
+    <string name="calendar_month_summary_fmt">本月共 %1$d 个事件日</string>
+    <string name="calendar_empty_day">这一天没有事件，点这里添加</string>
+
+    <!-- 星期表头（3 字母缩写） -->
+    <string name="week_sun">日</string>
+    <string name="week_mon">一</string>
+    <string name="week_tue">二</string>
+    <string name="week_wed">三</string>
+    <string name="week_thu">四</string>
+    <string name="week_fri">五</string>
+    <string name="week_sat">六</string>
+
+    <!-- 菜单 -->
+    <string name="menu_calendar">日历</string>
+
+</resources>

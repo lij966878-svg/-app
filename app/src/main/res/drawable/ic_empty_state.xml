@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  空状态插画占位：一张「空卡片 + 三条内容线 + 右下角加号」的线稿。
+  自己画的，不引外部图片；整体单色，颜色由使用处的 app:tint 给（?attr/colorOutline）。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <!-- 卡片轮廓 + 左下角小尾巴，暗示「一条事件」 -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M34,18h52a10,10 0 0 1 10,10v52a10,10 0 0 1 -10,10h-34l-14,14v-14h-4a10,10 0 0 1 -10,-10v-52a10,10 0 0 1 10,-10z"
+        android:strokeColor="#FF000000"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3" />
+
+    <!-- 三条内容线，长度递减 -->
+    <path
+        android:pathData="M44,42h42"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M44,58h28"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M44,74h18"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+
+    <!-- 右下角的 + -->
+    <path
+        android:pathData="M92,78v18M83,87h18"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="3" />
+
+</vector>

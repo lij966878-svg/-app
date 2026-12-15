@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  深色配色：与 values/colors.xml 同名的 md_* 角色，只换值不换名。
+  Theme.OpenDays 是 Material3.DayNight，系统切深色时自动生效。
+-->
+<resources>
+
+    <color name="md_primary">#FFB4A0</color>
+    <color name="md_on_primary">#5F1607</color>
+    <color name="md_primary_container">#7D2E1B</color>
+    <color name="md_on_primary_container">#FFDAD1</color>
+
+    <color name="md_secondary">#E7BDB1</color>
+    <color name="md_on_secondary">#442A23</color>
+    <color name="md_secondary_container">#5D4037</color>
+    <color name="md_on_secondary_container">#FFDAD0</color>
+
+    <color name="md_tertiary">#E6C36A</color>
+    <color name="md_on_tertiary">#402D00</color>
+    <color name="md_tertiary_container">#5C4500</color>
+    <color name="md_on_tertiary_container">#FFDF9E</color>
+
+    <color name="md_error">#FFB4AB</color>
+    <color name="md_on_error">#690005</color>
+    <color name="md_error_container">#93000A</color>
+    <color name="md_on_error_container">#FFDAD6</color>
+
+    <color name="md_background">#1A1210</color>
+    <color name="md_on_background">#F0E0DA</color>
+    <color name="md_surface">#221A17</color>
+    <color name="md_on_surface">#F0E0DA</color>
+    <color name="md_surface_variant">#53433F</color>
+    <color name="md_on_surface_variant">#D8C2BC</color>
+    <color name="md_outline">#A08C88</color>
+
+</resources>

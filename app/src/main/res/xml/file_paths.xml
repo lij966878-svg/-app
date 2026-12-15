@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FileProvider 暴露路径 —— 只暴露缓存里的更新包和备份目录，
+  不要把整个存储或应用根目录暴露出去。
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 更新的 APK：cacheDir/update/ -->
+    <cache-path
+        name="update"
+        path="update/" />
+
+    <!-- 更新前自动备份：外部私有目录/backups/ -->
+    <external-files-path
+        name="backups"
+        path="backups/" />
+
+    <!-- 手动导出的备份放在这里 -->
+    <external-files-path
+        name="exports"
+        path="exports/" />
+</paths>
