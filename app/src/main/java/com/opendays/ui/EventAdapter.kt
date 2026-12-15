@@ -150,28 +150,28 @@ class EventAdapter(
     private companion object {
         const val TYPE_HEADER = 0
         const val TYPE_EVENT = 1
-
-        /** 重复标签文案；返回 null 表示不显示标签 */
-        fun repeatLabel(context: Context, type: RepeatResolver.RepeatType, interval: Int): String? =
-            when (type) {
-                RepeatResolver.RepeatType.NONE -> null
-                RepeatResolver.RepeatType.WEEKLY -> if (interval > 1) {
-                    context.getString(R.string.repeat_every_n_weeks, interval)
-                } else {
-                    context.getString(R.string.repeat_weekly)
-                }
-                RepeatResolver.RepeatType.MONTHLY -> if (interval > 1) {
-                    context.getString(R.string.repeat_every_n_months, interval)
-                } else {
-                    context.getString(R.string.repeat_monthly)
-                }
-                RepeatResolver.RepeatType.YEARLY -> if (interval > 1) {
-                    context.getString(R.string.repeat_every_n_years, interval)
-                } else {
-                    context.getString(R.string.repeat_yearly)
-                }
-                RepeatResolver.RepeatType.EVERY_N_DAYS ->
-                    context.getString(R.string.repeat_every_n_days, interval)
-            }
     }
 }
+
+/** 重复标签文案；返回 null 表示不显示标签。放在顶层，供 CalendarViewModel / DetailActivity 复用 */
+internal fun repeatLabel(context: Context, type: RepeatResolver.RepeatType, interval: Int): String? =
+    when (type) {
+        RepeatResolver.RepeatType.NONE -> null
+        RepeatResolver.RepeatType.WEEKLY -> if (interval > 1) {
+            context.getString(R.string.repeat_every_n_weeks, interval)
+        } else {
+            context.getString(R.string.repeat_weekly)
+        }
+        RepeatResolver.RepeatType.MONTHLY -> if (interval > 1) {
+            context.getString(R.string.repeat_every_n_months, interval)
+        } else {
+            context.getString(R.string.repeat_monthly)
+        }
+        RepeatResolver.RepeatType.YEARLY -> if (interval > 1) {
+            context.getString(R.string.repeat_every_n_years, interval)
+        } else {
+            context.getString(R.string.repeat_yearly)
+        }
+        RepeatResolver.RepeatType.EVERY_N_DAYS ->
+            context.getString(R.string.repeat_every_n_days, interval)
+    }

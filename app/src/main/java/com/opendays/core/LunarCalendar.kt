@@ -17,7 +17,7 @@ import java.util.Calendar
  *
  * 验证脚本见 tools/verify_lunar.py（24 项全部通过）。
  */
-class LunarCalendar private constructor(
+class LunarCalendar internal constructor(
     val year: Int,
     val month: Int,      // 1–12
     val day: Int,        // 1–30

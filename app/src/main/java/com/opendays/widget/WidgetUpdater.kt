@@ -74,7 +74,7 @@ object WidgetUpdater {
                 views.setTextViewText(R.id.widgetName, target.name)
                 views.setTextViewText(
                     R.id.widgetDateLine,
-                    FormatHelper.dateLine(due, null, false, target.lunarCalendar, today)
+                    FormatHelper.dateLine(due, null, false, target.lunarCalendar, today = today)
                 )
             }
 

@@ -64,10 +64,6 @@
     <!-- ===================== 重复弹窗 ===================== -->
     <string name="repeat_dialog_title">重复</string>
     <string name="repeat_none">不重复</string>
-    <string name="repeat_weekly">每周</string>
-    <string name="repeat_monthly">每月</string>
-    <string name="repeat_yearly">每年</string>
-    <string name="repeat_every_n_days">每 N 天</string>
     <string name="repeat_label_interval">间隔天数</string>
     <string name="repeat_helper_interval">1 ~ 365</string>
     <string name="repeat_error_interval">间隔需在 1 到 365 之间</string>

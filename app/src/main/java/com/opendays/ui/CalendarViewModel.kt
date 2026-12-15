@@ -158,7 +158,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                 DayEventUi(
                     entity = entity,
                     headline = FormatHelper.headline(entity.name, state, entity.includeDueDate),
-                    dateLine = FormatHelper.dateLine(due, null, false, entity.lunarCalendar, today),
+                    dateLine = FormatHelper.dateLine(due, null, false, entity.lunarCalendar, today = today),
                     dayCount = FormatHelper.dayCount(due, today, entity.includeDueDate),
                     isToday = state == FormatHelper.State.TODAY,
                     repeatText = repeatLabel(getApplication(), entity.repeat, entity.interval)

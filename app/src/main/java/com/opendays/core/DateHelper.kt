@@ -84,7 +84,7 @@ object DateHelper {
 
         // ① 年 + 月 + 天
         val ymd = splitYmd(start, end)
-        if (ymd.isNotEmpty()) out.add(0, ymd)
+        if (ymd.isNotEmpty()) out.add(0, ymd.text)
 
         // ② 总月数 + 天（只有跨年时才给）
         if (ymd.totalYears != 0) {

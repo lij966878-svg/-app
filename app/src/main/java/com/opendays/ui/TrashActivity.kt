@@ -73,7 +73,7 @@ class TrashActivity : AppCompatActivity() {
                         entity = entity,
                         state = state,
                         headline = FormatHelper.headline(entity.name, state, entity.includeDueDate),
-                        dateLine = FormatHelper.dateLine(due, end, entity.hasEndDate, entity.lunarCalendar, today),
+                        dateLine = FormatHelper.dateLine(due, end, entity.hasEndDate, entity.lunarCalendar, today = today),
                         dayCount = FormatHelper.dayCount(due, today, entity.includeDueDate),
                         isToday = state == FormatHelper.State.TODAY,
                         repeat = entity.repeat,

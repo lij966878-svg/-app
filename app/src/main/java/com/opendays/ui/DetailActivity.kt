@@ -143,7 +143,7 @@ class DetailActivity : AppCompatActivity() {
         // 重复行
         if (e.repeat != RepeatResolver.RepeatType.NONE) {
             binding.tvRepeatLine.visibility = View.VISIBLE
-            binding.tvRepeatLine.text = com.opendays.ui.repeatLabel(this, e.repeat, e.interval)
+            binding.tvRepeatLine.text = repeatLabel(this, e.repeat, e.interval)
         } else {
             binding.tvRepeatLine.visibility = View.GONE
         }
