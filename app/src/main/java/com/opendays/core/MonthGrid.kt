@@ -9,8 +9,8 @@ import java.util.Locale
  * 对应原版 com.clover.daysmatter.p019ui.view.CustomCalendarView 的网格部分，
  * 但把「算格子」和「画格子」彻底拆开 —— 这里只算数据，渲染交给 Adapter。
  *
- * 布局：固定 6 行 × 7 列 = 42 格，首列是周日（与 [DateHelper.weekdayName] 的映射一致）。
- * 固定 6 行而不是 4~6 行，是为了让切换月份时列表高度不跳动。
+ * 布局：7 列，首列是周一。旧版月视图用固定 6 行 × 7 列 = 42 格；
+ * 新版日历使用 [buildCompact]，按当月实际周数生成 4~6 行（不含下月补位）。
  */
 object MonthGrid {
 
@@ -74,7 +74,41 @@ object MonthGrid {
      * @param month  月份（1–12）
      * @param today  基准「今天」，默认取系统当前日期
      */
-    fun build(year: Int, month: Int, today: Calendar = DateHelper.todayZero()): Month {
+    fun build(year: Int, month: Int, today: Calendar = DateHelper.todayZero()): Month =
+        buildInternal(year, month, today, rows = ROWS, mondayFirst = false)
+
+    /**
+     * 按当月实际周数生成网格（4~6 行），首列周一。
+     * 用于新日历页的纵向月份流：不显示下月补位，月份之间更紧凑。
+     */
+    fun buildCompact(year: Int, month: Int, today: Calendar = DateHelper.todayZero()): Month {
+        val safeMonth = month.coerceIn(1, 12)
+        val safeYear = year.coerceIn(1900, 2099)
+        val firstOfMonth = Calendar.getInstance().apply {
+            clear()
+            set(safeYear, safeMonth - 1, 1)
+        }
+        val leading = leadingBlanks(firstOfMonth)
+        val days = firstOfMonth.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val rows = (leading + days + 6) / 7
+        return buildInternal(year, month, today, rows = rows, mondayFirst = true)
+    }
+
+    /** 周一为首列时的前置空格数：周一=0 … 周日=6 */
+    private fun leadingBlanks(firstOfMonth: Calendar): Int =
+        (firstOfMonth.get(Calendar.DAY_OF_WEEK) + 5) % 7
+
+    /** 周日为首列时的前置空格数：周日=0 … 周六=6 */
+    private fun leadingBlanksSunday(firstOfMonth: Calendar): Int =
+        firstOfMonth.get(Calendar.DAY_OF_WEEK) - 1
+
+    private fun buildInternal(
+        year: Int,
+        month: Int,
+        today: Calendar,
+        rows: Int,
+        mondayFirst: Boolean
+    ): Month {
         val safeMonth = month.coerceIn(1, 12)
         val safeYear = year.coerceIn(1900, 2099)
 
@@ -82,8 +116,12 @@ object MonthGrid {
             clear()
             set(safeYear, safeMonth - 1, 1)
         }
-        // Calendar.SUNDAY = 1，首列即周日，所以偏移量 = DAY_OF_WEEK - 1
-        val leadingBlanks = firstOfMonth.get(Calendar.DAY_OF_WEEK) - 1
+        val leadingBlanks = if (mondayFirst) {
+            leadingBlanks(firstOfMonth)
+        } else {
+            // 旧版月视图：首列周日（Calendar.SUNDAY=1 → 0）
+            leadingBlanksSunday(firstOfMonth)
+        }
 
         val gridStart = (firstOfMonth.clone() as Calendar).apply {
             add(Calendar.DAY_OF_MONTH, -leadingBlanks)
@@ -91,8 +129,9 @@ object MonthGrid {
 
         val todayZero = (today.clone() as Calendar).apply { DateHelper.zeroTime(this) }
 
-        val cells = ArrayList<Cell>(CELL_COUNT)
-        for (i in 0 until CELL_COUNT) {
+        val cellCount = rows * COLS
+        val cells = ArrayList<Cell>(cellCount)
+        for (i in 0 until cellCount) {
             val date = (gridStart.clone() as Calendar).apply {
                 add(Calendar.DAY_OF_MONTH, i)
                 DateHelper.zeroTime(this)

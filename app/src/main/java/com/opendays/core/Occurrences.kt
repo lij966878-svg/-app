@@ -37,13 +37,14 @@ object Occurrences {
     ): List<Calendar> {
         val start = (from.clone() as Calendar).apply { DateHelper.zeroTime(this) }
         val end = (to.clone() as Calendar).apply { DateHelper.zeroTime(this) }
+        // daysBetween(from, to) = to - from
         if (DateHelper.daysBetween(start, end) < 0) return emptyList()
 
         val due = (dueDate.clone() as Calendar).apply { DateHelper.zeroTime(this) }
 
         // 不重复：只看它自己是否在区间内
         if (type == RepeatResolver.RepeatType.NONE) {
-            val inRange = DateHelper.daysBetween(due, start) <= 0 &&
+            val inRange = DateHelper.daysBetween(start, due) >= 0 &&
                     DateHelper.daysBetween(due, end) >= 0
             return if (inRange) listOf(due) else emptyList()
         }
@@ -56,8 +57,8 @@ object Occurrences {
         // 极端情况：无风/非法参数下可能推不出来，直接兜底
         var guard = 0
         while (DateHelper.daysBetween(cursor, end) >= 0 && guard++ < MAX_ITERATIONS) {
-            // cursor 在 end 之后（daysBetween(cursor, end) >= 0 表示 cursor <= end）
-            if (DateHelper.daysBetween(cursor, start) <= 0) {
+            // cursor <= end；cursor >= start 时计入
+            if (DateHelper.daysBetween(start, cursor) >= 0) {
                 result.add(cursor.clone() as Calendar)
             }
             val next = RepeatResolver.nextOccurrence(
@@ -68,7 +69,7 @@ object Occurrences {
                 today = (cursor.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
             )
             // 没推进就退出，防止死循环
-            if (DateHelper.daysBetween(next, cursor) <= 0) break
+            if (DateHelper.daysBetween(cursor, next) <= 0) break
             cursor = next
         }
 

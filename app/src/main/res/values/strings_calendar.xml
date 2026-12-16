@@ -2,12 +2,44 @@
 <resources>
 
     <!-- ================= 日历 ================= -->
-    <string name="calendar_title">日历</string>
+    <string name="calendar_title">倒数日 · 日历</string>
     <string name="calendar_prev_month">上一个月</string>
     <string name="calendar_next_month">下一个月</string>
     <string name="calendar_back_to_today">回到今天</string>
     <string name="calendar_month_summary_fmt">本月共 %1$d 个事件日</string>
     <string name="calendar_empty_day">这一天没有事件，点这里添加</string>
+    <string name="calendar_month_event_count_fmt">%1$d 事件</string>
+    <string name="calendar_source_home">首页事件</string>
+    <string name="calendar_source_pinned">置顶事件</string>
+    <string name="calendar_filter_target">目标日</string>
+    <string name="calendar_filter_milestone">里程碑</string>
+    <string name="calendar_filter_repeat">重复</string>
+    <string name="calendar_settings">管理日历事件</string>
+    <string name="calendar_manage_title">管理日历事件</string>
+    <string name="calendar_manage_hint">选择出现在日历的事件</string>
+    <string name="calendar_select_all">全选</string>
+    <string name="calendar_done">完成</string>
+    <string name="calendar_weekend_sat">星期六</string>
+    <string name="calendar_weekend_sun">星期日</string>
+    <string name="calendar_day_unit">天</string>
+    <string name="calendar_add_event">添加事件</string>
+    <string name="calendar_day_dialog_solar">阳历节日：%1$s</string>
+    <string name="calendar_day_dialog_lunar">农历节日：%1$s</string>
+    <string name="calendar_day_dialog_events">事件：%1$s</string>
+    <string name="calendar_day_dialog_no_events">这一天没有事件</string>
+    <string name="calendar_back">返回</string>
+    <!-- 新版日历：星期表头（周一开头） -->
+    <string name="cal_week_mon">周一</string>
+    <string name="cal_week_tue">周二</string>
+    <string name="cal_week_wed">周三</string>
+    <string name="cal_week_thu">周四</string>
+    <string name="cal_week_fri">周五</string>
+    <string name="cal_week_sat">周六</string>
+    <string name="cal_week_sun">周日</string>
+    <string name="calendar_source_pinned_title">置顶事件</string>
+    <string name="calendar_suffix_today">就是今天</string>
+    <string name="calendar_suffix_upcoming">还有</string>
+    <string name="calendar_suffix_passed">已经</string>
 
     <!-- 星期表头（3 字母缩写） -->
     <string name="week_sun">日</string>

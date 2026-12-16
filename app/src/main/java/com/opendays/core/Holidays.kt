@@ -41,13 +41,16 @@ object Holidays {
         (12 to 23) to "小年"
     )
 
-    /** 某天的节日全名；没有则返回 null */
-    fun nameOf(cal: Calendar): String? {
+    /** 公历固定节日（阳历）；没有则返回 null */
+    fun solarNameOf(cal: Calendar): String? {
         val m = cal.get(Calendar.MONTH) + 1
         val d = cal.get(Calendar.DAY_OF_MONTH)
 
-        SOLAR.firstOrNull { it.month == m && it.day == d }?.let { return it.name }
+        return SOLAR.firstOrNull { it.month == m && it.day == d }?.name
+    }
 
+    /** 农历传统节日（阴历，含除夕）；没有则返回 null */
+    fun lunarNameOf(cal: Calendar): String? {
         val lunar = LunarCalendar.from(cal)
         // 除夕：腊月最后一天
         if (lunar.month == 12 &&
@@ -56,6 +59,19 @@ object Holidays {
             return "除夕"
         }
         return LUNAR[lunar.month to lunar.day]
+    }
+
+    /** 某天的节日全名（阳历优先，其次农历）；没有则返回 null */
+    fun nameOf(cal: Calendar): String? = solarNameOf(cal) ?: lunarNameOf(cal)
+
+    /** 日历格子里的节日胶囊文案：去掉「情人节」等长名里的冗余后缀 */
+    fun cellNameOf(cal: Calendar): String? {
+        val name = nameOf(cal) ?: return null
+        return when (name) {
+            "520表白日" -> "520"
+            "521表白日" -> "521"
+            else -> name
+        }
     }
 
     /** 节日简称（日历格子下面显示的短名） */

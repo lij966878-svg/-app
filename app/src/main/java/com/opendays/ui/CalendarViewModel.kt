@@ -6,194 +6,340 @@ import androidx.lifecycle.viewModelScope
 import com.opendays.App
 import com.opendays.core.DateHelper
 import com.opendays.core.FormatHelper
+import com.opendays.core.Holidays
+import com.opendays.core.LunarCalendar
 import com.opendays.core.MonthGrid
 import com.opendays.core.Occurrences
+import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
 import com.opendays.data.EventRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import java.util.Calendar
+import java.util.Locale
 
 /**
- * 日历月视图的状态持有者。
+ * 新版日历页状态。
  *
- * 对应原版 com.clover.daysmatter.p019ui.activity.CalendarActivity。
- *
- * 两件事：
- *  1. 用 [MonthGrid] 算出 42 个格子
- *  2. 用 [Occurrences] 算出每个格子当天有哪些事件（**含重复事件的所有发生日**）
- *
- * 不写死任何界面文案，Adapter 只负责渲染。
+ * 以 7 列周一开头的月历块纵向排列（上月 / 本月 / 下月），
+ * 每天显示：公历日、农历、周六/周日、阳历/阴历节日、我的事件胶囊、里程碑。
  */
 class CalendarViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: EventRepository = (application as App).repository
 
-    /** 当前正在展示的年月 */
-    private val cursor = MutableStateFlow(DateHelper.todayZero().let {
-        it.get(Calendar.YEAR) to it.get(Calendar.MONTH) + 1
-    })
+    /** 当前展示的月份（取该月 1 号 0 点作为游标） */
+    private val cursor = MutableStateFlow(DateHelper.todayZero())
 
-    /** 选中日期（日级 0 点）；null 表示没选 */
-    private val selected = MutableStateFlow(DateHelper.todayZero())
+    /** 设置变更（事件显示开关 / 隐藏事件 / 筛选）递增此值触发重算 */
+    private val reloadTick = MutableStateFlow(0)
+
+    enum class TagStyle { BLUE, ORANGE }
+
+    data class TagUi(val text: String, val style: TagStyle)
 
     data class CellUi(
-        val cell: MonthGrid.Cell,
-        /** 当天有几个事件（用于画圆点） */
-        val eventCount: Int,
-        val selected: Boolean
+        val year: Int,
+        val month: Int,
+        val day: Int,
+        val inCurrentMonth: Boolean,
+        val isToday: Boolean,
+        val lunarText: String,
+        val weekendText: String?,
+        val tags: List<TagUi>
     )
 
-    data class DayEventUi(
-        val entity: EventEntity,
-        val headline: String,
-        val dateLine: String,
-        val dayCount: Long,
-        val isToday: Boolean,
-        val repeatText: String?
+    data class MonthUi(
+        val year: Int,
+        val month: Int,
+        val titleNumber: String,
+        val titleEnglish: String,
+        val yearText: String,
+        val eventCount: Int,
+        val rows: Int,
+        val cells: List<CellUi>
+    )
+
+    data class DayDetailUi(
+        val dateLabel: String,
+        val lunarLabel: String,
+        val solarFestival: String?,
+        val lunarFestival: String?,
+        val events: List<String>
     )
 
     data class CalendarUiState(
-        val year: Int = 0,
-        val month: Int = 0,
-        val title: String = "",
-        val cells: List<CellUi> = emptyList(),
-        val selectedDayLabel: String = "",
-        val selectedDayEvents: List<DayEventUi> = emptyList(),
-        val monthEventCount: Int = 0,
+        val months: List<MonthUi> = emptyList(),
+        val source: CalendarSource = CalendarSource.HOME,
+        val filterTarget: Boolean = true,
+        val filterMilestone: Boolean = true,
+        val filterRepeat: Boolean = true,
+        val currentIndex: Int = CURRENT_INDEX,
         val loaded: Boolean = false
     )
 
     val uiState: StateFlow<CalendarUiState> =
-        combine(cursor, selected, repository.observeActive()) { (year, month), sel, events ->
-            buildState(year, month, sel, events)
+        combine(cursor, repository.observeActive(), reloadTick) { cur, events, _ ->
+            buildState(cur, events)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT),
             initialValue = CalendarUiState()
         )
 
-    // ------------------------------------------------------------------
-
-    fun previousMonth() {
-        val (y, m) = cursor.value
-        cursor.value = MonthGrid.previous(y, m)
+    fun refresh() {
+        reloadTick.value += 1
     }
 
-    fun nextMonth() {
-        val (y, m) = cursor.value
-        cursor.value = MonthGrid.next(y, m)
+    fun previousMonth() = shiftMonth(-1)
+    fun nextMonth() = shiftMonth(+1)
+
+    private fun shiftMonth(delta: Int) {
+        cursor.value = (cursor.value.clone() as Calendar).apply {
+            DateHelper.zeroTime(this)
+            set(Calendar.DAY_OF_MONTH, 1)
+            add(Calendar.MONTH, delta)
+        }
     }
 
     fun goToToday() {
-        val today = DateHelper.todayZero()
-        cursor.value = today.get(Calendar.YEAR) to today.get(Calendar.MONTH) + 1
-        selected.value = today
+        cursor.value = DateHelper.todayZero()
     }
 
-    fun selectDay(year: Int, month: Int, day: Int) {
-        selected.value = Calendar.getInstance().apply {
+    /** 某天详情（点击格子时弹窗展示） */
+    suspend fun dayDetail(year: Int, month: Int, day: Int): DayDetailUi {
+        val events = repository.observeActive().first()
+        val cal = Calendar.getInstance().apply {
             clear()
             set(year, month - 1, day)
         }
-        // 点补位格时自动跳到那个月
-        cursor.value = year to month
+        DateHelper.zeroTime(cal)
+        val lunar = LunarCalendar.from(cal)
+        val today = DateHelper.todayZero()
+        val visible = filterEvents(events, today)
+        val names = visible.filter { entity ->
+            val due = Calendar.getInstance().apply { timeInMillis = entity.dueDate }
+            when {
+                entity.repeat == RepeatResolver.RepeatType.NONE ->
+                    DateHelper.daysBetween(due, cal) == 0L
+                else -> occurrencesContain(entity, due, cal, CalendarPrefs.filterRepeat(this@CalendarViewModel.getApplication()))
+            }
+        }.map { it.name }.distinct()
+
+        val festivalNames = buildList {
+            Holidays.solarNameOf(cal)?.let { add(it) }
+            Holidays.lunarNameOf(cal)?.let { add(it) }
+        }.distinct()
+
+        return DayDetailUi(
+            dateLabel = String.format(
+                Locale.CHINA, "%d年%d月%d日 %s",
+                year, month, day, DateHelper.weekdayName(cal)
+            ),
+            lunarLabel = "农历${lunar.ganZhi()}年${lunar.monthName()}${lunar.dayName()}",
+            solarFestival = Holidays.solarNameOf(cal),
+            lunarFestival = Holidays.lunarNameOf(cal),
+            events = (names + festivalNames.map { "节日 · $it" }).distinct()
+        )
     }
 
     // ------------------------------------------------------------------
 
-    private fun buildState(
-        year: Int,
-        month: Int,
-        selectedDay: Calendar,
-        events: List<EventEntity>
-    ): CalendarUiState {
-        val grid = MonthGrid.build(year, month)
-
-        // 日级索引：该月区间内每个日期有哪些事件
-        val monthStart = grid.firstDay
-        val monthEnd = grid.lastDay
-        val specs = events.map {
-            Occurrences.Spec(
-                id = it.eventId,
-                dueDate = Calendar.getInstance().apply { timeInMillis = it.dueDate },
-                type = it.repeat,
-                interval = it.interval,
-                lunar = it.lunarCalendar
-            )
+    private fun filterEvents(events: List<EventEntity>, today: Calendar): List<EventEntity> {
+        val context = getApplication<App>()
+        val hidden = CalendarPrefs.hiddenIds(context)
+        val source = CalendarPrefs.source(context)
+        return events.filter { e ->
+            e.eventId !in hidden &&
+                    (source == CalendarSource.HOME || e.alwaysOnTop) &&
+                    !e.inTrash
         }
-        // 覆盖范围要包含补位格，否则月初/月末的补位格不会显示事件
-        val rangeStart = grid.cells.first().date
-        val rangeEnd = grid.cells.last().date
-        val byDay = Occurrences.groupByDay(specs, rangeStart, rangeEnd)
+    }
 
-        val selKey = Occurrences.dayKey(selectedDay)
-
-        val cells = grid.cells.map { cell ->
-            val key = Occurrences.dayKey(cell.date)
-            CellUi(
-                cell = cell,
-                eventCount = byDay[key]?.size ?: 0,
-                selected = key == selKey
-            )
+    private fun occurrencesContain(
+        entity: EventEntity,
+        due: Calendar,
+        day: Calendar,
+        showRepeat: Boolean
+    ): Boolean {
+        if (!showRepeat) {
+            return DateHelper.daysBetween(due, day) == 0L
         }
+        if (DateHelper.daysBetween(due, day) == 0L) return true
+        if (DateHelper.daysBetween(due, day) < 0) return false
+        return com.opendays.core.Occurrences.inRange(
+            dueDate = due,
+            type = entity.repeat,
+            interval = entity.interval,
+            lunar = entity.lunarCalendar,
+            from = day,
+            to = day
+        ).isNotEmpty()
+    }
 
-        // 选中日的事件明细
-        val selectedIds = byDay[selKey].orEmpty().toSet()
+    private fun buildState(cur: Calendar, events: List<EventEntity>): CalendarUiState {
+        val context = getApplication<App>()
         val today = DateHelper.todayZero()
-        val dayEvents = events
-            .filter { it.eventId in selectedIds }
-            .sortedBy { it.name }
-            .map { entity ->
-                val due = Calendar.getInstance().apply { timeInMillis = entity.dueDate }
-                val state = FormatHelper.resolveState(
-                    dueDate = due,
-                    endDate = entity.endDate?.let { Calendar.getInstance().apply { timeInMillis = it } },
-                    hasEndDate = entity.hasEndDate,
-                    today = today
-                )
-                DayEventUi(
-                    entity = entity,
-                    headline = FormatHelper.headline(entity.name, state, entity.includeDueDate),
-                    dateLine = FormatHelper.dateLine(due, null, false, entity.lunarCalendar, today = today),
-                    dayCount = FormatHelper.dayCount(due, today, entity.includeDueDate),
-                    isToday = state == FormatHelper.State.TODAY,
-                    repeatText = repeatLabel(getApplication(), entity.repeat, entity.interval)
-                )
-            }
+        val baseYear = cur.get(Calendar.YEAR)
+        val baseMonth = cur.get(Calendar.MONTH) + 1
+        val source = CalendarPrefs.source(context)
+        val fTarget = CalendarPrefs.filterTarget(context)
+        val fMilestone = CalendarPrefs.filterMilestone(context)
+        val fRepeat = CalendarPrefs.filterRepeat(context)
 
-        // 本月事件总数（按发生次数计）
-        val monthCount = byDay
-            .filterKeys { key ->
-                val parts = key.split('-')
-                parts.size == 3 && parts[0].toIntOrNull() == grid.year &&
-                        parts[1].toIntOrNull() == grid.month
-            }
-            .values.sumOf { it.size }
+        val visible = filterEvents(events, today)
 
-        val lunarDay = com.opendays.core.LunarCalendar.from(selectedDay)
+        // 纵向月份流：当前月往前 6 个月、往后 18 个月，便于上下滑动浏览
+        val months = (-MONTHS_BEFORE..MONTHS_AFTER).map { offset ->
+            var (y, m) = baseYear to baseMonth
+            repeat(kotlin.math.abs(offset)) {
+                if (offset < 0) {
+                    val p = MonthGrid.previous(y, m); y = p.first; m = p.second
+                } else {
+                    val n = MonthGrid.next(y, m); y = n.first; m = n.second
+                }
+            }
+            buildMonth(y, m, today, visible, fTarget, fMilestone, fRepeat)
+        }
 
         return CalendarUiState(
-            year = grid.year,
-            month = grid.month,
-            title = grid.title(),
-            cells = cells,
-            selectedDayLabel = String.format(
-                java.util.Locale.CHINA, "%d月%d日 · %s",
-                selectedDay.get(Calendar.MONTH) + 1,
-                selectedDay.get(Calendar.DAY_OF_MONTH),
-                lunarDay.shortText()
-            ),
-            selectedDayEvents = dayEvents,
-            monthEventCount = monthCount,
+            months = months,
+            source = source,
+            filterTarget = fTarget,
+            filterMilestone = fMilestone,
+            filterRepeat = fRepeat,
+            currentIndex = CURRENT_INDEX,
             loaded = true
+        )
+    }
+
+    private fun buildMonth(
+        year: Int,
+        month: Int,
+        today: Calendar,
+        events: List<EventEntity>,
+        fTarget: Boolean,
+        fMilestone: Boolean,
+        fRepeat: Boolean
+    ): MonthUi {
+        val grid = MonthGrid.buildCompact(year, month, today)
+        val start = grid.cells.first().date
+        val end = grid.cells.last().date
+
+        // 每个事件的发生日 map：key=dayKey, value=事件名列表 + 是否已过
+        val dayEvents = HashMap<String, MutableList<Pair<String, Boolean>>>()
+        val dayMilestones = HashMap<String, MutableList<String>>()
+
+        events.forEach { e ->
+            val due = Calendar.getInstance().apply { timeInMillis = e.dueDate }
+            DateHelper.zeroTime(due)
+            val passed = DateHelper.daysBetween(due, today) < 0
+
+            if (e.repeat == RepeatResolver.RepeatType.NONE) {
+                if (fTarget && DateHelper.daysBetween(start, due) >= 0 &&
+                    DateHelper.daysBetween(due, end) >= 0
+                ) {
+                    dayEvents.getOrPut(Occurrences.dayKey(due)) { ArrayList() }
+                        .add(e.name to passed)
+                }
+            } else {
+                if (fRepeat) {
+                    Occurrences.inRange(
+                        dueDate = due,
+                        type = e.repeat,
+                        interval = e.interval,
+                        lunar = e.lunarCalendar,
+                        from = start,
+                        to = end
+                    ).forEach { day ->
+                        dayEvents.getOrPut(Occurrences.dayKey(day)) { ArrayList() }
+                            .add(e.name to passed)
+                    }
+                } else if (fTarget && DateHelper.daysBetween(start, due) >= 0 &&
+                    DateHelper.daysBetween(due, end) >= 0
+                ) {
+                    dayEvents.getOrPut(Occurrences.dayKey(due)) { ArrayList() }
+                        .add(e.name to passed)
+                }
+            }
+
+            // 里程碑：每 100 天
+            if (fMilestone) {
+                val totalToStart = DateHelper.daysBetween(due, start)
+                val totalToEnd = DateHelper.daysBetween(due, end)
+                if (totalToEnd >= 100) {
+                    var k = if (totalToStart <= 0) 1L else (totalToStart + 99) / 100
+                    var guard = 0
+                    while (k * 100 <= totalToEnd && guard++ < 50) {
+                        val day = (due.clone() as Calendar).apply {
+                            add(Calendar.DAY_OF_YEAR, (k * 100).toInt())
+                        }
+                        dayMilestones.getOrPut(Occurrences.dayKey(day)) { ArrayList() }
+                            .add("${k * 100}天")
+                        k++
+                    }
+                }
+            }
+        }
+
+        val cells = grid.cells.map { c ->
+            val key = Occurrences.dayKey(c.date)
+            val tags = ArrayList<TagUi>()
+            // 节日标签优先：阳历 / 阴历
+            Holidays.cellNameOf(c.date)?.let { tags.add(TagUi(it, TagStyle.BLUE)) }
+            dayEvents[key]?.forEach { (name, passed) ->
+                tags.add(TagUi(name, if (passed) TagStyle.ORANGE else TagStyle.BLUE))
+            }
+            dayMilestones[key]?.forEach { text ->
+                tags.add(TagUi(text, TagStyle.BLUE))
+            }
+            val weekend = when (c.date.get(Calendar.DAY_OF_WEEK)) {
+                Calendar.SATURDAY -> "星期六"
+                Calendar.SUNDAY -> "星期日"
+                else -> null
+            }
+            CellUi(
+                year = c.year,
+                month = c.month,
+                day = c.day,
+                inCurrentMonth = c.inCurrentMonth,
+                isToday = c.isToday,
+                lunarText = c.lunarText,
+                weekendText = if (c.inCurrentMonth) weekend else null,
+                tags = tags.take(2)
+            )
+        }
+
+        // 事件数：当月有事件（含重复、里程碑）的格子数
+        val monthEventCount = grid.cells.count { c ->
+            c.inCurrentMonth && !dayEvents[Occurrences.dayKey(c.date)].isNullOrEmpty()
+        }
+
+        return MonthUi(
+            year = year,
+            month = month,
+            titleNumber = "${month}月",
+            titleEnglish = MONTH_EN[(month - 1).coerceIn(0, 11)],
+            yearText = year.toString(),
+            eventCount = monthEventCount,
+            rows = (cells.size + 6) / 7,
+            cells = cells
         )
     }
 
     private companion object {
         const val STOP_TIMEOUT = 5_000L
+        const val MONTHS_BEFORE = 6
+        const val MONTHS_AFTER = 18
+        /** 当前月份在列表中的下标，供界面初始定位 */
+        const val CURRENT_INDEX = MONTHS_BEFORE
+        val MONTH_EN = arrayOf(
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+        )
     }
 }

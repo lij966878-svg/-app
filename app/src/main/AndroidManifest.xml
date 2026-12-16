@@ -46,6 +46,7 @@
         <activity android:name=".ui.SettingsActivity" android:exported="false" />
         <activity android:name=".ui.CalculatorActivity" android:exported="false" />
         <activity android:name=".ui.CalendarActivity" android:exported="false" />
+        <activity android:name=".ui.CalendarSettingsActivity" android:exported="false" />
         <activity android:name=".ui.TrashActivity" android:exported="false" />
 
         <receiver

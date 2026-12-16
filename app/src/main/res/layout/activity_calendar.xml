@@ -1,159 +1,269 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/appBar"
+    <ImageView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:src="@drawable/wood_texture" />
 
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar"
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="10dp">
+
+        <!-- 顶栏：返回 / 倒数日 · 日历 / 设置 -->
+        <LinearLayout
+            android:id="@+id/topBar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            app:navigationIcon="@drawable/ic_back" />
-    </com.google.android.material.appbar.AppBarLayout>
+            android:layout_height="56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fillViewport="true">
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/calendar_back"
+                android:src="@drawable/ic_back_white" />
 
+            <TextView
+                android:id="@+id/tvTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:shadowColor="#66000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="2"
+                android:text="@string/calendar_title"
+                android:textColor="#FFFFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnCalendarSettings"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/calendar_settings"
+                android:src="@drawable/ic_gear_white" />
+        </LinearLayout>
+
+        <!-- 白色圆角面板 -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="88dp">
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_calendar_panel"
+            android:orientation="vertical">
 
-            <!-- 月份切换条 -->
+            <!-- 来源与筛选 -->
             <LinearLayout
+                android:id="@+id/filterRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="4dp">
 
-                <ImageButton
-                    android:id="@+id/btnPrevMonth"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/calendar_prev_month"
-                    android:src="@drawable/ic_chevron_left" />
-
+                <!-- 来源：首页事件 ▼ -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:id="@+id/rowSource"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingEnd="4dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_star_gold" />
 
                     <TextView
-                        android:id="@+id/tvMonthTitle"
+                        android:id="@+id/tvSource"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceTitleLarge" />
+                        android:layout_marginStart="3dp"
+                        android:text="@string/calendar_source_home"
+                        android:textColor="#FF333333"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvMonthSummary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?android:attr/textColorSecondary" />
+                    <ImageView
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_arrow_drop_down" />
                 </LinearLayout>
 
-                <ImageButton
-                    android:id="@+id/btnNextMonth"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/calendar_next_month"
-                    android:src="@drawable/ic_chevron_right" />
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <!-- 目标日 -->
+                <LinearLayout
+                    android:id="@+id/rowFilterTarget"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <ImageView
+                        android:id="@+id/ivFilterTarget"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_check_on" />
+
+                    <TextView
+                        android:id="@+id/tvFilterTarget"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="2dp"
+                        android:background="@drawable/bg_highlight_blue"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="@string/calendar_filter_target"
+                        android:textColor="#FF333333"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 里程碑 -->
+                <LinearLayout
+                    android:id="@+id/rowFilterMilestone"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <ImageView
+                        android:id="@+id/ivFilterMilestone"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_check_on" />
+
+                    <TextView
+                        android:id="@+id/tvFilterMilestone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="2dp"
+                        android:background="@drawable/bg_highlight_yellow"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="@string/calendar_filter_milestone"
+                        android:textColor="#FF333333"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 重复 -->
+                <LinearLayout
+                    android:id="@+id/rowFilterRepeat"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <ImageView
+                        android:id="@+id/ivFilterRepeat"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_check_on" />
+
+                    <TextView
+                        android:id="@+id/tvFilterRepeat"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="2dp"
+                        android:background="@drawable/bg_highlight_green"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="@string/calendar_filter_repeat"
+                        android:textColor="#FF333333"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnToday"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:text="@string/calendar_back_to_today" />
-
-            <!-- 星期表头 -->
+            <!-- 星期表头（周一开始） -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
                 android:orientation="horizontal"
-                android:weightSum="7">
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingBottom="4dp">
 
-                <TextView style="@style/CalendarWeekday" android:text="@string/week_sun" />
-                <TextView style="@style/CalendarWeekday" android:text="@string/week_mon" />
-                <TextView style="@style/CalendarWeekday" android:text="@string/week_tue" />
-                <TextView style="@style/CalendarWeekday" android:text="@string/week_wed" />
-                <TextView style="@style/CalendarWeekday" android:text="@string/week_thu" />
-                <TextView style="@style/CalendarWeekday" android:text="@string/week_fri" />
-                <TextView style="@style/CalendarWeekday" android:text="@string/week_sat" />
+                <TextView style="@style/CalendarWeekday" android:text="@string/cal_week_mon" android:textColor="#FFB5B5B5" android:textSize="11sp" />
+                <TextView style="@style/CalendarWeekday" android:text="@string/cal_week_tue" android:textColor="#FFB5B5B5" android:textSize="11sp" />
+                <TextView style="@style/CalendarWeekday" android:text="@string/cal_week_wed" android:textColor="#FFB5B5B5" android:textSize="11sp" />
+                <TextView style="@style/CalendarWeekday" android:text="@string/cal_week_thu" android:textColor="#FFB5B5B5" android:textSize="11sp" />
+                <TextView style="@style/CalendarWeekday" android:text="@string/cal_week_fri" android:textColor="#FFB5B5B5" android:textSize="11sp" />
+                <TextView style="@style/CalendarWeekday" android:text="@string/cal_week_sat" android:textColor="#FFB5B5B5" android:textSize="11sp" />
+                <TextView style="@style/CalendarWeekday" android:text="@string/cal_week_sun" android:textColor="#FFB5B5B5" android:textSize="11sp" />
             </LinearLayout>
 
-            <!-- 42 格 -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/gridDays"
+            <!-- 月份流（上月/本月/下月） -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:nestedScrollingEnabled="false"
-                android:overScrollMode="never" />
+                android:layout_height="0dp"
+                android:layout_weight="1">
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:background="?attr/colorOutlineVariant" />
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/listMonths"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:paddingBottom="70dp"
+                    android:scrollbars="vertical" />
 
-            <!-- 选中日的标题 -->
-            <TextView
-                android:id="@+id/tvSelectedDay"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/listDayEvents"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:overScrollMode="never" />
-
-            <TextView
-                android:id="@+id/emptyDayHint"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:paddingTop="16dp"
-                android:paddingBottom="16dp"
-                android:text="@string/calendar_empty_day"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?android:attr/textColorSecondary" />
+                <!-- 回到今天 -->
+                <TextView
+                    android:id="@+id/btnToday"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="14dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="@drawable/bg_round_pill"
+                    android:elevation="4dp"
+                    android:paddingStart="18dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="18dp"
+                    android:paddingBottom="10dp"
+                    android:text="@string/calendar_back_to_today"
+                    android:textColor="#FF3B8DE8"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
         </LinearLayout>
-    </ScrollView>
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAdd"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        android:contentDescription="@string/fab_add"
-        android:src="@drawable/ic_add"
-        app:tint="?attr/colorOnPrimaryContainer" />
-</LinearLayout>
+    </LinearLayout>
+</FrameLayout>

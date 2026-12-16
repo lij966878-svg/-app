@@ -1,48 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 日历格子：公历日 + 农历小字 + 事件圆点 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cellRoot"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="86dp"
+    android:background="@drawable/bg_calendar_cell"
+    android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:gravity="center"
     android:paddingTop="6dp"
-    android:paddingBottom="6dp"
-    android:background="?attr/selectableItemBackground">
+    android:paddingBottom="3dp">
 
     <TextView
         android:id="@+id/tvDay"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textAppearance="?attr/textAppearanceBodyLarge"
-        android:includeFontPadding="false" />
+        android:includeFontPadding="false"
+        android:textColor="#FF333333"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        tools:text="21" />
 
     <TextView
         android:id="@+id/tvLunar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="1dp"
-        android:maxLines="1"
         android:ellipsize="end"
-        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:maxLines="1"
+        android:textColor="#FF9A9A9A"
         android:textSize="9sp"
-        android:textColor="?android:attr/textColorSecondary" />
+        tools:text="初二" />
 
     <TextView
-        android:id="@+id/tvHoliday"
+        android:id="@+id/tvWeekend"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textSize="9sp"
-        android:textColor="?attr/colorSecondary"
-        android:visibility="gone" />
-
-    <View
-        android:id="@+id/dot"
-        android:layout_width="5dp"
-        android:layout_height="5dp"
         android:layout_marginTop="2dp"
-        android:background="@drawable/bg_calendar_dot"
-        android:visibility="invisible" />
+        android:background="@drawable/bg_weekend_pill"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:paddingTop="1dp"
+        android:paddingBottom="1dp"
+        android:textColor="#FFAAAAAA"
+        android:textSize="8sp"
+        android:visibility="gone"
+        tools:text="星期六" />
+
+    <TextView
+        android:id="@+id/tvTag1"
+        style="@style/CalendarCellTag"
+        android:layout_marginTop="2dp" />
+
+    <TextView
+        android:id="@+id/tvTag2"
+        style="@style/CalendarCellTag"
+        android:layout_marginTop="2dp" />
 </LinearLayout>

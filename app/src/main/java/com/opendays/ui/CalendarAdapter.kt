@@ -1,19 +1,168 @@
 package com.opendays.ui
 
+import android.graphics.Typeface
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.opendays.R
 import com.opendays.databinding.ItemCalendarCellBinding
-import com.opendays.databinding.ItemDayEventBinding
+import com.opendays.databinding.ItemCalendarMonthBinding
 
 /**
- * 日历格子 Adapter（7 列）。
- *
- * 对应原版 CustomCalendarView 的绘制部分，这里拆成 RecyclerView：
- * 每一格是「公历日 + 农历小字 + 事件圆点」。
+ * 新版日历：每个月一个卡片块（标题 + 7 列格子）。
+ * 首列周一；格子内展示公历日、农历、周六/周日、节日与事件胶囊。
+ */
+class CalendarMonthAdapter(
+    private val onDayClick: (CalendarViewModel.CellUi) -> Unit
+) : ListAdapter<CalendarViewModel.MonthUi, CalendarMonthAdapter.MonthHolder>(MonthDiff) {
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MonthHolder {
+        val binding = ItemCalendarMonthBinding.inflate(
+            LayoutInflater.from(parent.context), parent, false
+        )
+        return MonthHolder(binding)
+    }
+
+    override fun onBindViewHolder(holder: MonthHolder, position: Int) {
+        holder.bind(getItem(position))
+    }
+
+    inner class MonthHolder(
+        private val binding: ItemCalendarMonthBinding
+    ) : RecyclerView.ViewHolder(binding.root) {
+
+        private val cellAdapter = CellAdapter(onDayClick)
+
+        init {
+            binding.gridMonthCells.layoutManager = GridLayoutManager(binding.root.context, 7)
+            binding.gridMonthCells.adapter = cellAdapter
+            binding.gridMonthCells.itemAnimator = null
+        }
+
+        fun bind(month: CalendarViewModel.MonthUi) {
+            binding.tvMonthNumber.text = month.titleNumber
+            binding.tvMonthEnglish.text = month.titleEnglish
+            binding.tvMonthYear.text = month.yearText
+            binding.tvMonthEventCount.text = String.format(
+                java.util.Locale.CHINA, "%d 事件", month.eventCount
+            )
+            cellAdapter.submitList(month.cells)
+        }
+    }
+
+    private class CellAdapter(
+        private val onDayClick: (CalendarViewModel.CellUi) -> Unit
+    ) : ListAdapter<CalendarViewModel.CellUi, CellAdapter.CellHolder>(CellDiff) {
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CellHolder {
+            val binding = ItemCalendarCellBinding.inflate(
+                LayoutInflater.from(parent.context), parent, false
+            )
+            return CellHolder(binding)
+        }
+
+        override fun onBindViewHolder(holder: CellHolder, position: Int) {
+            holder.bind(getItem(position))
+        }
+
+        inner class CellHolder(
+            private val binding: ItemCalendarCellBinding
+        ) : RecyclerView.ViewHolder(binding.root) {
+
+            fun bind(item: CalendarViewModel.CellUi) {
+                val ctx = binding.root.context
+
+                if (!item.inCurrentMonth) {
+                    // 不属于本月的格子隐藏内容，仅保留网格线
+                    binding.tvDay.text = ""
+                    binding.tvLunar.text = ""
+                    binding.tvWeekend.visibility = View.GONE
+                    binding.tvTag1.visibility = View.GONE
+                    binding.tvTag2.visibility = View.GONE
+                    binding.tvDay.setTypeface(null, Typeface.NORMAL)
+                    binding.root.setOnClickListener(null)
+                    binding.root.isClickable = false
+                    return
+                }
+
+                binding.root.isClickable = true
+                binding.tvDay.text = item.day.toString()
+                binding.tvLunar.text = item.lunarText
+
+                // 今天：蓝色
+                if (item.isToday) {
+                    binding.tvDay.setTextColor(0xFF3B8DE8.toInt())
+                    binding.tvDay.setTypeface(null, Typeface.BOLD)
+                } else {
+                    binding.tvDay.setTextColor(0xFF333333.toInt())
+                    binding.tvDay.setTypeface(null, Typeface.NORMAL)
+                }
+
+                // 周六/周日小胶囊
+                if (item.weekendText != null) {
+                    binding.tvWeekend.visibility = View.VISIBLE
+                    binding.tvWeekend.text = item.weekendText
+                } else {
+                    binding.tvWeekend.visibility = View.GONE
+                }
+
+                // 节日 / 事件胶囊
+                bindTag(binding.tvTag1, item.tags.getOrNull(0))
+                bindTag(binding.tvTag2, item.tags.getOrNull(1))
+
+                binding.root.setOnClickListener { onDayClick(item) }
+            }
+
+            private fun bindTag(view: android.widget.TextView, tag: CalendarViewModel.TagUi?) {
+                if (tag == null) {
+                    view.visibility = View.GONE
+                    return
+                }
+                view.visibility = View.VISIBLE
+                view.text = tag.text
+                view.setBackgroundResource(
+                    if (tag.style == CalendarViewModel.TagStyle.ORANGE) {
+                        com.opendays.R.drawable.bg_calendar_tag_orange
+                    } else {
+                        com.opendays.R.drawable.bg_calendar_tag_blue
+                    }
+                )
+            }
+        }
+
+        private object CellDiff : DiffUtil.ItemCallback<CalendarViewModel.CellUi>() {
+            override fun areItemsTheSame(
+                oldItem: CalendarViewModel.CellUi,
+                newItem: CalendarViewModel.CellUi
+            ): Boolean = oldItem.year == newItem.year &&
+                    oldItem.month == newItem.month &&
+                    oldItem.day == newItem.day
+
+            override fun areContentsTheSame(
+                oldItem: CalendarViewModel.CellUi,
+                newItem: CalendarViewModel.CellUi
+            ): Boolean = oldItem == newItem
+        }
+    }
+
+    private object MonthDiff : DiffUtil.ItemCallback<CalendarViewModel.MonthUi>() {
+        override fun areItemsTheSame(
+            oldItem: CalendarViewModel.MonthUi,
+            newItem: CalendarViewModel.MonthUi
+        ): Boolean = oldItem.year == newItem.year && oldItem.month == newItem.month
+
+        override fun areContentsTheSame(
+            oldItem: CalendarViewModel.MonthUi,
+            newItem: CalendarViewModel.MonthUi
+        ): Boolean = oldItem == newItem
+    }
+}
+
+/**
+ * 兼容旧接口：单月 42 格 Adapter（当前新版界面未使用，保留给旧调用/迁移）。
  */
 class CalendarAdapter(
     private val onClick: (CalendarViewModel.CellUi) -> Unit
@@ -35,52 +184,13 @@ class CalendarAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(item: CalendarViewModel.CellUi) {
-            val cell = item.cell
-            val context = binding.root.context
-
-            binding.tvDay.text = cell.day.toString()
-
-            // 补位格（上/下月）弱化
-            val alpha = if (cell.inCurrentMonth) 1f else 0.32f
-            binding.tvDay.alpha = alpha
-            binding.tvLunar.alpha = alpha
-            binding.tvLunar.text = cell.lunarText
-
-            // 节日：显示在农历下方，橙色小字
-            val holiday = cell.holidayText
-            if (holiday.isNullOrEmpty()) {
-                binding.tvHoliday.visibility = android.view.View.GONE
-            } else {
-                binding.tvHoliday.visibility = android.view.View.VISIBLE
-                binding.tvHoliday.alpha = alpha
-                binding.tvHoliday.text = holiday
-            }
-
-            // 今天：主色加粗；选中：填充背景
-            val isToday = cell.isToday
-            binding.tvDay.setTextColor(
-                androidx.core.content.ContextCompat.getColor(
-                    context,
-                    when {
-                        isToday -> R.color.md_primary
-                        cell.inCurrentMonth -> R.color.md_on_surface
-                        else -> R.color.md_on_surface_variant
-                    }
-                )
-            )
-            binding.tvDay.setTypeface(null, if (isToday) android.graphics.Typeface.BOLD
-            else android.graphics.Typeface.NORMAL)
-
-            // 选中态背景
-            binding.cellRoot.setBackgroundResource(
-                if (item.selected) R.drawable.bg_calendar_selected else 0
-            )
-
-            // 事件圆点：有事件就显示，2 个以上加粗一点
-            binding.dot.visibility =
-                if (item.eventCount > 0 && cell.inCurrentMonth) android.view.View.VISIBLE
-                else android.view.View.INVISIBLE
-
+            binding.tvDay.text = if (item.inCurrentMonth) item.day.toString() else ""
+            binding.tvLunar.text = if (item.inCurrentMonth) item.lunarText else ""
+            binding.tvWeekend.visibility =
+                if (item.weekendText != null) View.VISIBLE else View.GONE
+            binding.tvWeekend.text = item.weekendText.orEmpty()
+            binding.tvTag1.visibility = View.GONE
+            binding.tvTag2.visibility = View.GONE
             binding.root.setOnClickListener { onClick(item) }
         }
     }
@@ -89,62 +199,13 @@ class CalendarAdapter(
         override fun areItemsTheSame(
             oldItem: CalendarViewModel.CellUi,
             newItem: CalendarViewModel.CellUi
-        ): Boolean = oldItem.cell.dayOfMonthIndex == newItem.cell.dayOfMonthIndex &&
-                oldItem.cell.month == newItem.cell.month &&
-                oldItem.cell.year == newItem.cell.year
+        ): Boolean = oldItem.year == newItem.year &&
+                oldItem.month == newItem.month &&
+                oldItem.day == newItem.day
 
         override fun areContentsTheSame(
             oldItem: CalendarViewModel.CellUi,
             newItem: CalendarViewModel.CellUi
-        ): Boolean = oldItem == newItem
-    }
-}
-
-/**
- * 选中日期下方的事件列表 Adapter。
- */
-class DayEventAdapter(
-    private val onClick: (CalendarViewModel.DayEventUi) -> Unit
-) : ListAdapter<CalendarViewModel.DayEventUi, DayEventAdapter.Holder>(DayDiff) {
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val binding = ItemDayEventBinding.inflate(
-            LayoutInflater.from(parent.context), parent, false
-        )
-        return Holder(binding)
-    }
-
-    override fun onBindViewHolder(holder: Holder, position: Int) {
-        holder.bind(getItem(position))
-    }
-
-    inner class Holder(
-        private val binding: ItemDayEventBinding
-    ) : RecyclerView.ViewHolder(binding.root) {
-
-        fun bind(item: CalendarViewModel.DayEventUi) {
-            binding.tvName.text = item.headline
-            binding.tvDate.text = item.dateLine
-            binding.tvDays.text = item.dayCount.toString()
-
-            binding.tvRepeat.text = item.repeatText.orEmpty()
-            binding.tvRepeat.visibility =
-                if (item.repeatText.isNullOrEmpty()) android.view.View.GONE
-                else android.view.View.VISIBLE
-
-            binding.root.setOnClickListener { onClick(item) }
-        }
-    }
-
-    private object DayDiff : DiffUtil.ItemCallback<CalendarViewModel.DayEventUi>() {
-        override fun areItemsTheSame(
-            oldItem: CalendarViewModel.DayEventUi,
-            newItem: CalendarViewModel.DayEventUi
-        ): Boolean = oldItem.entity.eventId == newItem.entity.eventId
-
-        override fun areContentsTheSame(
-            oldItem: CalendarViewModel.DayEventUi,
-            newItem: CalendarViewModel.DayEventUi
         ): Boolean = oldItem == newItem
     }
 }
