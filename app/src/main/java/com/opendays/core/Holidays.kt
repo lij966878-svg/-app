@@ -104,4 +104,34 @@ object Holidays {
     }
 
     fun isHoliday(cal: Calendar): Boolean = nameOf(cal) != null
+
+    /** 即将到来的节日（阳历固定节日 + 农历传统节日），按距离今天由近到远排序 */
+    data class Occurrence(
+        val name: String,
+        val date: Calendar,
+        val daysUntil: Long,
+        /** true = 农历节日，false = 阳历固定节日 */
+        val lunar: Boolean
+    )
+
+    fun upcoming(
+        from: Calendar = DateHelper.todayZero(),
+        maxDays: Int = 400
+    ): List<Occurrence> {
+        val start = (from.clone() as Calendar).apply { DateHelper.zeroTime(this) }
+        val result = ArrayList<Occurrence>()
+        for (i in 0..maxDays) {
+            val cal = (start.clone() as Calendar).apply {
+                add(Calendar.DAY_OF_YEAR, i)
+                DateHelper.zeroTime(this)
+            }
+            solarNameOf(cal)?.let { result.add(Occurrence(it, cal, i.toLong(), lunar = false)) }
+            lunarNameOf(cal)?.let { result.add(Occurrence(it, cal, i.toLong(), lunar = true)) }
+        }
+        return result.sortedWith(
+            compareBy<Occurrence> { it.daysUntil }
+                .thenBy { it.lunar }
+                .thenBy { it.name }
+        )
+    }
 }

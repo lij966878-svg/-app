@@ -66,8 +66,8 @@ class MainActivity : AppCompatActivity() {
                 R.id.nav_calendar -> {
                     startActivity(CalendarActivity.intent(this)); true
                 }
-                R.id.nav_calculator -> {
-                    startActivity(Intent(this, CalculatorActivity::class.java)); true
+                R.id.nav_festival -> {
+                    startActivity(FestivalActivity.intent(this)); true
                 }
                 R.id.nav_more -> {
                     showMoreMenu(); true
@@ -162,6 +162,7 @@ class MainActivity : AppCompatActivity() {
         val items = arrayOf(
             getString(R.string.menu_trash),
             getString(R.string.menu_import_export),
+            getString(R.string.menu_check_update),
             getString(R.string.menu_settings)
         )
         MaterialAlertDialogBuilder(this)
@@ -170,7 +171,9 @@ class MainActivity : AppCompatActivity() {
                 when (which) {
                     0 -> startActivity(Intent(this, TrashActivity::class.java))
                     1 -> ImportExportSheet().show(supportFragmentManager, ImportExportSheet.TAG)
-                    2 -> startActivity(Intent(this, SettingsActivity::class.java))
+                    2 -> UpdateSheet.newInstance(manual = true)
+                        .show(supportFragmentManager, UpdateSheet.TAG)
+                    3 -> startActivity(Intent(this, SettingsActivity::class.java))
                 }
             }
             .show()
@@ -190,9 +193,6 @@ class MainActivity : AppCompatActivity() {
         }
         R.id.action_settings -> {
             startActivity(Intent(this, SettingsActivity::class.java)); true
-        }
-        R.id.action_calculator -> {
-            startActivity(Intent(this, CalculatorActivity::class.java)); true
         }
         R.id.action_trash -> {
             startActivity(Intent(this, TrashActivity::class.java)); true

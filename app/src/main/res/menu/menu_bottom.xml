@@ -9,9 +9,9 @@
         android:icon="@drawable/ic_nav_calendar"
         android:title="@string/nav_calendar" />
     <item
-        android:id="@+id/nav_calculator"
-        android:icon="@drawable/ic_nav_calculator"
-        android:title="@string/nav_calculator" />
+        android:id="@+id/nav_festival"
+        android:icon="@drawable/ic_nav_festival"
+        android:title="@string/nav_festival" />
     <item
         android:id="@+id/nav_more"
         android:icon="@drawable/ic_nav_more"

@@ -17,22 +17,6 @@
     <string name="settings_purge_failed">清理失败</string>
     <string name="settings_about_note">本应用不含内购、广告与云同步；所有数据只保存在本机。</string>
 
-    <!-- ================= 日期计算器 ================= -->
-    <string name="calculator_title">日期计算器</string>
-    <string name="calculator_tab_interval">日期间隔</string>
-    <string name="calculator_tab_offset">日期推算</string>
-    <string name="calculator_pick_start">选择起始日期</string>
-    <string name="calculator_pick_end">选择结束日期</string>
-    <string name="calculator_pick_base">选择基准日期</string>
-    <string name="calculator_offset_days">天数</string>
-    <string name="calculator_after">之后</string>
-    <string name="calculator_before">之前</string>
-    <string name="calculator_same_day">同一天</string>
-    <string name="calculator_interval_fmt">%1$d 天%2$s</string>
-    <string name="calculator_lunar_fmt">农历：%1$s → %2$s</string>
-    <string name="calculator_offset_fmt">%1$s %2$s</string>
-    <string name="calculator_lunar_single_fmt">农历 %1$s</string>
-
     <!-- ================= 回收站 ================= -->
     <string name="trash_title">回收站</string>
     <string name="trash_subtitle_fmt">%1$d 个事件 · 保留 %2$d 天</string>

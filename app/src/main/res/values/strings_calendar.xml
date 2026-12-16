@@ -40,6 +40,16 @@
     <string name="calendar_suffix_today">就是今天</string>
     <string name="calendar_suffix_upcoming">还有</string>
     <string name="calendar_suffix_passed">已经</string>
+    <!-- 节日推荐页 -->
+    <string name="festival_title">节日推荐</string>
+    <string name="festival_hint">点一下即可把节日加进倒数日，之后每年自动提醒</string>
+    <string name="festival_add_action">点此加入</string>
+    <string name="festival_days_until">还有 %1$d 天</string>
+    <string name="festival_today">就是今天</string>
+    <string name="festival_kind_solar">阳历</string>
+    <string name="festival_kind_lunar">农历</string>
+    <string name="festival_already_added">「%1$s」已经在倒数日里了</string>
+    <string name="festival_added">已添加「%1$s」（还有 %2$d 天）</string>
 
     <!-- 星期表头（3 字母缩写） -->
     <string name="week_sun">日</string>

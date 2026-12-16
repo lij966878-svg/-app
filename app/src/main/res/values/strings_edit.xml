@@ -21,7 +21,6 @@
     <string name="edit_action_save">保存</string>
 
     <!-- ===================== 编辑页：字段标签 ===================== -->
-    <string name="edit_label_name">事件名</string>
     <string name="edit_hint_name">请输入事件名</string>
     <string name="edit_label_due_date">目标日期</string>
     <string name="edit_label_end_date">结束日期</string>
