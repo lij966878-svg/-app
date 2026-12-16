@@ -21,6 +21,8 @@ import com.google.android.material.timepicker.TimeFormat
 import com.opendays.App
 import com.opendays.R
 import com.opendays.core.DateHelper
+import com.opendays.core.DayTicker
+import com.opendays.core.FormatHelper
 import com.opendays.core.LunarCalendar
 import com.opendays.core.RepeatResolver
 import com.opendays.databinding.ActivityEditBinding
@@ -64,6 +66,11 @@ class EditActivity : AppCompatActivity() {
         supportActionBar?.title = getString(
             if (viewModel.isNew) R.string.edit_title_create else R.string.edit_title_edit
         )
+
+        // 顶栏避开状态栏/系统胶囊，底栏避开导航栏
+        binding.appBar.applyTopInset()
+        binding.root.applyBottomInset()
+        applySystemBarIcons(whiteOnTopBar = false)
 
         bindInputs()
         observeState()
@@ -201,6 +208,16 @@ class EditActivity : AppCompatActivity() {
                 }
             }
         }
+
+        // 页面停留跨过零点时刷新预览里的天数
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                DayTicker.todayStarts().collect { _ ->
+                    val s = viewModel.state.value
+                    if (s.loaded && !s.saved) render(s)
+                }
+            }
+        }
     }
 
     private fun render(s: EditUiState) {
@@ -240,6 +257,29 @@ class EditActivity : AppCompatActivity() {
         }
 
         binding.btnSave.isEnabled = !s.saving
+
+        binding.tvPreview.text = buildPreview(s)
+    }
+
+    private fun buildPreview(s: EditUiState): String {
+        val today = DateHelper.todayZero()
+        val name = s.name.trim()
+        if (name.isEmpty()) return getString(R.string.edit_preview_empty)
+        val state = FormatHelper.resolveState(
+            dueDate = s.dueDate,
+            endDate = s.endDate,
+            hasEndDate = s.hasEndDate,
+            today = today
+        )
+        val days = FormatHelper.dayCount(s.dueDate, today, s.includeDueDate)
+        return when (state) {
+            FormatHelper.State.TODAY -> getString(R.string.edit_preview_today, name)
+            FormatHelper.State.UPCOMING ->
+                getString(R.string.edit_preview_upcoming, name, days)
+            FormatHelper.State.PASSED,
+            FormatHelper.State.ACCUMULATED ->
+                getString(R.string.edit_preview_passed, name, days)
+        }
     }
 
     // ---------------------------------------------------------------

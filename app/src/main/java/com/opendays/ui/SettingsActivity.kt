@@ -34,6 +34,10 @@ class SettingsActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.title = getString(R.string.settings_title)
 
+        binding.appBar.applyTopInset()
+        binding.root.applyBottomInset()
+        applySystemBarIcons(whiteOnTopBar = false)
+
         setupTheme()
         setupTrash()
         setupUpdate()

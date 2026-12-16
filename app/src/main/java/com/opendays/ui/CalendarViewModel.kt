@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.opendays.App
 import com.opendays.core.DateHelper
+import com.opendays.core.DayTicker
 import com.opendays.core.FormatHelper
 import com.opendays.core.Holidays
 import com.opendays.core.LunarCalendar
@@ -83,8 +84,13 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     )
 
     val uiState: StateFlow<CalendarUiState> =
-        combine(cursor, repository.observeActive(), reloadTick) { cur, events, _ ->
-            buildState(cur, events)
+        combine(
+            cursor,
+            repository.observeActive(),
+            reloadTick,
+            DayTicker.todayStarts()
+        ) { cur, events, _, dayStartMillis ->
+            buildState(cur, events, DayTicker.toCalendar(dayStartMillis))
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT),
@@ -128,12 +134,16 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                     DateHelper.daysBetween(due, cal) == 0L
                 else -> occurrencesContain(entity, due, cal, CalendarPrefs.filterRepeat(this@CalendarViewModel.getApplication()))
             }
-        }.map { it.name }.distinct()
+        }.map { it.name }.distinctBy { Holidays.canonicalName(it) }
 
         val festivalNames = buildList {
             Holidays.solarNameOf(cal)?.let { add(it) }
             Holidays.lunarNameOf(cal)?.let { add(it) }
         }.distinct()
+        // 若当天已有同名用户事件，就不再重复列一遍内置节日
+        val extraFestivals = festivalNames.filterNot { festival ->
+            names.any { eventName -> Holidays.sameName(eventName, festival) }
+        }
 
         return DayDetailUi(
             dateLabel = String.format(
@@ -143,7 +153,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             lunarLabel = "农历${lunar.ganZhi()}年${lunar.monthName()}${lunar.dayName()}",
             solarFestival = Holidays.solarNameOf(cal),
             lunarFestival = Holidays.lunarNameOf(cal),
-            events = (names + festivalNames.map { "节日 · $it" }).distinct()
+            events = (names + extraFestivals.map { "节日 · $it" }).distinct()
         )
     }
 
@@ -181,9 +191,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         ).isNotEmpty()
     }
 
-    private fun buildState(cur: Calendar, events: List<EventEntity>): CalendarUiState {
+    private fun buildState(
+        cur: Calendar,
+        events: List<EventEntity>,
+        today: Calendar
+    ): CalendarUiState {
         val context = getApplication<App>()
-        val today = DateHelper.todayZero()
         val baseYear = cur.get(Calendar.YEAR)
         val baseMonth = cur.get(Calendar.MONTH) + 1
         val source = CalendarPrefs.source(context)
@@ -234,17 +247,20 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val dayEvents = HashMap<String, MutableList<Pair<String, Boolean>>>()
         val dayMilestones = HashMap<String, MutableList<String>>()
 
+        // daysBetween(day, today) = today - day：结果 > 0 说明这一天已经过去
+        fun isPassed(day: Calendar): Boolean = DateHelper.daysBetween(day, today) > 0
+
         events.forEach { e ->
             val due = Calendar.getInstance().apply { timeInMillis = e.dueDate }
             DateHelper.zeroTime(due)
-            val passed = DateHelper.daysBetween(due, today) < 0
+            val duePassed = isPassed(due)
 
             if (e.repeat == RepeatResolver.RepeatType.NONE) {
                 if (fTarget && DateHelper.daysBetween(start, due) >= 0 &&
                     DateHelper.daysBetween(due, end) >= 0
                 ) {
                     dayEvents.getOrPut(Occurrences.dayKey(due)) { ArrayList() }
-                        .add(e.name to passed)
+                        .add(e.name to duePassed)
                 }
             } else {
                 if (fRepeat) {
@@ -257,13 +273,13 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                         to = end
                     ).forEach { day ->
                         dayEvents.getOrPut(Occurrences.dayKey(day)) { ArrayList() }
-                            .add(e.name to passed)
+                            .add(e.name to isPassed(day))
                     }
                 } else if (fTarget && DateHelper.daysBetween(start, due) >= 0 &&
                     DateHelper.daysBetween(due, end) >= 0
                 ) {
                     dayEvents.getOrPut(Occurrences.dayKey(due)) { ArrayList() }
-                        .add(e.name to passed)
+                        .add(e.name to duePassed)
                 }
             }
 
@@ -289,13 +305,20 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val cells = grid.cells.map { c ->
             val key = Occurrences.dayKey(c.date)
             val tags = ArrayList<TagUi>()
+            val seen = HashSet<String>()
+            fun push(text: String, style: TagStyle) {
+                // 同一个格子里同名标签只显示一次（节日 + 同名用户事件、重复事件）
+                if (seen.add(Holidays.canonicalName(text))) {
+                    tags.add(TagUi(text, style))
+                }
+            }
             // 节日标签优先：阳历 / 阴历
-            Holidays.cellNameOf(c.date)?.let { tags.add(TagUi(it, TagStyle.BLUE)) }
+            Holidays.cellNameOf(c.date)?.let { push(it, TagStyle.BLUE) }
             dayEvents[key]?.forEach { (name, passed) ->
-                tags.add(TagUi(name, if (passed) TagStyle.ORANGE else TagStyle.BLUE))
+                push(name, if (passed) TagStyle.ORANGE else TagStyle.BLUE)
             }
             dayMilestones[key]?.forEach { text ->
-                tags.add(TagUi(text, TagStyle.BLUE))
+                push(text, TagStyle.BLUE)
             }
             val weekend = when (c.date.get(Calendar.DAY_OF_WEEK)) {
                 Calendar.SATURDAY -> "星期六"

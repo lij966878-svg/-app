@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.opendays.R
 import com.opendays.core.DateHelper
+import com.opendays.core.EventDuplicate
 import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
 import com.opendays.data.EventRepository
@@ -278,6 +279,22 @@ class EditViewModel(
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
             try {
+                // 同名 + 同日期的事件只保留一条，避免重复添加
+                val duplicate = repository.activeSnapshot().any { existing ->
+                    EventDuplicate.isDuplicate(
+                        existingId = existing.eventId,
+                        existingName = existing.name,
+                        existingDueDate = existing.dueDate.toZeroedCalendar(),
+                        candidateId = entity.eventId,
+                        candidateName = entity.name,
+                        candidateDueDate = dueZero
+                    )
+                }
+                if (duplicate) {
+                    _state.update { it.copy(saving = false) }
+                    _messages.trySend(R.string.edit_error_duplicate)
+                    return@launch
+                }
                 repository.save(entity)
                 original = entity
                 _state.update { it.copy(saving = false, saved = true) }

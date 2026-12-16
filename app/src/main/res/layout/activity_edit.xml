@@ -242,6 +242,20 @@
                 android:layout_marginTop="8dp"
                 android:text="@string/edit_label_preview"
                 android:textAppearance="?attr/textAppearanceLabelMedium" />
+
+            <TextView
+                android:id="@+id/tvPreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_preview_card"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurface"
+                tools:text="距离圣诞节还有 9 天" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

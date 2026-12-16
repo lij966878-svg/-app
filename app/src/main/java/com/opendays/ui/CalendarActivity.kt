@@ -5,8 +5,6 @@ import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -45,12 +43,9 @@ class CalendarActivity : AppCompatActivity() {
         binding = ActivityCalendarBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Android 15 edge-to-edge：给顶部加状态栏 inset
-        ViewCompat.setOnApplyWindowInsetsListener(binding.content) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(v.paddingLeft, bars.top, v.paddingRight, bars.bottom)
-            insets
-        }
+        // Android 15 edge-to-edge：给页面内容补上状态栏/导航栏 inset
+        binding.content.applyVerticalInsets()
+        applySystemBarIcons(whiteOnTopBar = true)
 
         binding.listMonths.layoutManager = LinearLayoutManager(this)
         binding.listMonths.adapter = monthAdapter

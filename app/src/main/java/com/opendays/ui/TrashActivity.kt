@@ -4,13 +4,16 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.opendays.App
 import com.opendays.R
 import com.opendays.core.DateHelper
+import com.opendays.core.DayTicker
 import com.opendays.core.FormatHelper
 import com.opendays.data.TrashPolicy
 import com.opendays.databinding.ActivityTrashBinding
@@ -40,6 +43,10 @@ class TrashActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.title = getString(R.string.trash_title)
 
+        binding.appBar.applyTopInset()
+        binding.root.applyBottomInset()
+        applySystemBarIcons(whiteOnTopBar = false)
+
         adapter = EventAdapter(
             onEventClick = { entity -> showItemActions(entity.eventId, entity.name) },
             onEventLongClick = { entity -> showItemActions(entity.eventId, entity.name) },
@@ -50,6 +57,11 @@ class TrashActivity : AppCompatActivity() {
         binding.recyclerTrash.adapter = adapter
 
         reload()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                DayTicker.todayStarts().collect { reload() }
+            }
+        }
     }
 
     // ---------------------------------------------------------------

@@ -19,6 +19,7 @@
     <string name="edit_title_create">新建事件</string>
     <string name="edit_title_edit">编辑事件</string>
     <string name="edit_action_save">保存</string>
+    <string name="edit_section_name">事件名称</string>
 
     <!-- ===================== 编辑页：字段标签 ===================== -->
     <string name="edit_hint_name">请输入事件名</string>
@@ -40,6 +41,14 @@
     <string name="edit_error_end_before_due">结束日期不能早于目标日期</string>
     <string name="edit_error_load_failed">事件读取失败</string>
     <string name="edit_error_save_failed">保存失败</string>
+    <string name="edit_error_duplicate">已经有同名同日期的事件了，不用重复添加</string>
+
+    <!-- ===================== 编辑页：预览 ===================== -->
+    <string name="edit_preview_empty">填写事件名后在这里预览</string>
+    <string name="edit_preview_name_placeholder">未命名事件</string>
+    <string name="edit_preview_today">今天是%1$s</string>
+    <string name="edit_preview_upcoming">距离%1$s还有 %2$d 天</string>
+    <string name="edit_preview_passed">%1$s已经 %2$d 天</string>
 
     <!-- ===================== 编辑页：选择器 ===================== -->
     <string name="edit_picker_due_title">选择目标日期</string>

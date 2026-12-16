@@ -8,12 +8,15 @@ import android.os.Looper
 import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.opendays.App
 import com.opendays.R
 import com.opendays.core.DateHelper
+import com.opendays.core.DayTicker
 import com.opendays.core.DurationFormat
 import com.opendays.core.FormatHelper
 import com.opendays.core.LunarCalendar
@@ -66,6 +69,10 @@ class DetailActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.title = getString(R.string.detail_title)
 
+        binding.appBar.applyTopInset()
+        binding.root.applyBottomInset()
+        applySystemBarIcons(whiteOnTopBar = false)
+
         eventId = intent.getStringExtra(EXTRA_EVENT_ID).orEmpty()
 
         binding.btnEdit.setOnClickListener { openEdit() }
@@ -73,6 +80,18 @@ class DetailActivity : AppCompatActivity() {
         binding.btnDelete.setOnClickListener { confirmDelete() }
 
         load()
+        observeDayChange()
+    }
+
+    /** 页面停留跨过零点时，自动重算天数（过去 +1、未来 -1） */
+    private fun observeDayChange() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                DayTicker.todayStarts().collect { _ ->
+                    event?.let { render(it) }
+                }
+            }
+        }
     }
 
     // ---------------------------------------------------------------

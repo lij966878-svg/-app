@@ -8,8 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -20,10 +18,12 @@ import androidx.recyclerview.widget.RecyclerView
 import com.opendays.App
 import com.opendays.R
 import com.opendays.core.FormatHelper
+import com.opendays.core.DayTicker
 import com.opendays.databinding.ActivityCalendarSettingsBinding
 import com.opendays.databinding.ItemCalendarManageBinding
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -54,11 +54,8 @@ class CalendarSettingsActivity : AppCompatActivity() {
         binding = ActivityCalendarSettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.content) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(v.paddingLeft, bars.top, v.paddingRight, bars.bottom)
-            insets
-        }
+        binding.content.applyVerticalInsets()
+        applySystemBarIcons(whiteOnTopBar = true)
 
         binding.listManageEvents.layoutManager = LinearLayoutManager(this)
         binding.listManageEvents.adapter = adapter
@@ -73,35 +70,36 @@ class CalendarSettingsActivity : AppCompatActivity() {
     private fun loadItems() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                (application as App).repository.observeActive().collectLatest { events ->
-                    val today = Calendar.getInstance().apply {
-                        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-                        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                    }
+                combine(
+                    (application as App).repository.observeActive(),
+                    DayTicker.todayStarts()
+                ) { events, dayStartMillis ->
+                    events to DayTicker.toCalendar(dayStartMillis)
+                }.collectLatest { (events, today) ->
                     val hidden = CalendarPrefs.hiddenIds(this@CalendarSettingsActivity)
                     items = events.map { e ->
-                    val due = Calendar.getInstance().apply { timeInMillis = e.dueDate }
-                    val state = FormatHelper.resolveState(
-                        dueDate = due,
-                        endDate = e.endDate?.let { Calendar.getInstance().apply { timeInMillis = it } },
-                        hasEndDate = e.hasEndDate,
-                        today = today
-                    )
-                    val suffix = when (state) {
-                        FormatHelper.State.TODAY -> getString(R.string.calendar_suffix_today)
-                        FormatHelper.State.UPCOMING -> getString(R.string.calendar_suffix_upcoming)
-                        FormatHelper.State.PASSED,
-                        FormatHelper.State.ACCUMULATED -> getString(R.string.calendar_suffix_passed)
-                    }
-                    val days = FormatHelper.dayCount(due, today, e.includeDueDate)
-                    ManageItem(
-                        eventId = e.eventId,
-                        label = e.name + suffix,
-                        days = days,
-                        upcoming = state == FormatHelper.State.UPCOMING ||
-                                state == FormatHelper.State.TODAY,
-                        checked = e.eventId !in hidden
-                    )
+                        val due = Calendar.getInstance().apply { timeInMillis = e.dueDate }
+                        val state = FormatHelper.resolveState(
+                            dueDate = due,
+                            endDate = e.endDate?.let { Calendar.getInstance().apply { timeInMillis = it } },
+                            hasEndDate = e.hasEndDate,
+                            today = today
+                        )
+                        val suffix = when (state) {
+                            FormatHelper.State.TODAY -> getString(R.string.calendar_suffix_today)
+                            FormatHelper.State.UPCOMING -> getString(R.string.calendar_suffix_upcoming)
+                            FormatHelper.State.PASSED,
+                            FormatHelper.State.ACCUMULATED -> getString(R.string.calendar_suffix_passed)
+                        }
+                        val days = FormatHelper.dayCount(due, today, e.includeDueDate)
+                        ManageItem(
+                            eventId = e.eventId,
+                            label = e.name + suffix,
+                            days = days,
+                            upcoming = state == FormatHelper.State.UPCOMING ||
+                                    state == FormatHelper.State.TODAY,
+                            checked = e.eventId !in hidden
+                        )
                     }
                     adapter.submitList(items)
                     updateSelectAllIcon()

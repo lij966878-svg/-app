@@ -12,13 +12,13 @@
         android:id="@+id/appBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorPrimary">
+        android:background="@color/brand_coral">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorPrimary"
+            android:background="@color/brand_coral"
             app:title="@string/main_title"
             app:titleTextColor="#FFFFFFFF" />
     </com.google.android.material.appbar.AppBarLayout>

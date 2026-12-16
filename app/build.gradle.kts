@@ -23,8 +23,8 @@ fun prop(key: String, default: String = ""): String =
     (localProps.getProperty(key) ?: System.getenv(key) ?: default).trim()
 
 /** 版本号集中在这里改，每次发版只动这两个值 */
-val appVersionCode = 10007
-val appVersionName = "1.0.7"
+val appVersionCode = 10008
+val appVersionName = "1.0.8"
 
 android {
     namespace = "com.opendays"

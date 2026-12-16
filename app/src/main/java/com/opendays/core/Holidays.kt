@@ -105,6 +105,22 @@ object Holidays {
 
     fun isHoliday(cal: Calendar): Boolean = nameOf(cal) != null
 
+    /**
+     * 节日名的规范形式：
+     *  - 日历格子为了省空间把「520表白日 / 521表白日」缩写成 520 / 521
+     *  - 其余节日保持全名
+     * 用于判断「用户事件」和「内置节日」是否同名，避免日历里重复显示。
+     */
+    fun canonicalName(name: String): String = when (name.trim()) {
+        "520表白日", "520" -> "520"
+        "521表白日", "521" -> "521"
+        else -> name.trim()
+    }
+
+    /** 两个名字是否指同一个节日（忽略 520 / 521 的缩写差异） */
+    fun sameName(a: String, b: String): Boolean =
+        canonicalName(a) == canonicalName(b)
+
     /** 即将到来的节日（阳历固定节日 + 农历传统节日），按距离今天由近到远排序 */
     data class Occurrence(
         val name: String,

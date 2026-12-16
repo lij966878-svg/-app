@@ -29,6 +29,9 @@ class EventRepository(
      */
     fun observeActive(): Flow<List<EventEntity>> = eventDao.observeActive()
 
+    /** 当前活跃事件的一次性快照（写入判重等场景用） */
+    suspend fun activeSnapshot(): List<EventEntity> = eventDao.allActive()
+
     /**
      * 回收站数据流，按删除时间倒序。
      *

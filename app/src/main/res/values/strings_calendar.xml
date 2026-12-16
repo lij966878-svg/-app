@@ -44,6 +44,7 @@
     <string name="festival_title">节日推荐</string>
     <string name="festival_hint">点一下即可把节日加进倒数日，之后每年自动提醒</string>
     <string name="festival_add_action">点此加入</string>
+    <string name="festival_added_action">已加入</string>
     <string name="festival_days_until">还有 %1$d 天</string>
     <string name="festival_today">就是今天</string>
     <string name="festival_kind_solar">阳历</string>

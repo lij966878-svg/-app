@@ -15,22 +15,35 @@ import com.google.android.material.snackbar.Snackbar
 import com.opendays.App
 import com.opendays.R
 import com.opendays.core.DateHelper
+import com.opendays.core.DayTicker
+import com.opendays.core.FestivalMatcher
 import com.opendays.core.Holidays
+import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
 import com.opendays.databinding.ActivityFestivalBinding
 import com.opendays.databinding.ItemFestivalBinding
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 
 /**
  * 节日推荐页：按距离今天由近到远列出即将到来的节日。
- * 点击某一行即可把该节日添加为一条每年重复的事件，无需手动输入名称和日期。
+ *
+ *  - 点击未加入的节日：一键添加为每年重复的事件；
+ *  - 已经在倒数日/日历里存在的同名节日显示「已加入」，不会重复添加；
+ *  - 页面打开期间跨过零点，剩余天数自动刷新。
  */
 class FestivalActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityFestivalBinding
+    private val repository by lazy { (application as App).repository }
+
+    data class Row(
+        val occurrence: Holidays.Occurrence,
+        val added: Boolean
+    )
+
     private val adapter = FestivalAdapter { item -> addFestivalEvent(item) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,22 +53,74 @@ class FestivalActivity : AppCompatActivity() {
 
         setSupportActionBar(binding.toolbar)
         supportActionBar?.title = getString(R.string.festival_title)
+        binding.toolbar.setNavigationOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+
+        // 顶栏避开状态栏/系统胶囊，列表底部避开导航栏
+        binding.appBar.applyTopInset()
+        binding.listFestivals.applyBottomInset()
+        applySystemBarIcons(whiteOnTopBar = true)
 
         binding.listFestivals.layoutManager = LinearLayoutManager(this)
         binding.listFestivals.adapter = adapter
 
-        adapter.submitList(Holidays.upcoming(DateHelper.todayZero()).take(30))
+        observe()
     }
 
-    private fun addFestivalEvent(item: Holidays.Occurrence) {
+    private fun observe() {
         lifecycleScope.launch {
-            val repo = (application as App).repository
-            val due = item.date.timeInMillis
-            val end = item.date.timeInMillis
+            combine(
+                repository.observeActive(),
+                DayTicker.todayStarts()
+            ) { events, dayStartMillis ->
+                val today = DayTicker.toCalendar(dayStartMillis)
+                Holidays.upcoming(today).take(30).map { occurrence ->
+                    val added = events.any { e ->
+                        FestivalMatcher.isSameFestival(
+                            existingName = e.name,
+                            existingLunar = e.lunarCalendar,
+                            existingDueDate = Calendar.getInstance().apply { timeInMillis = e.dueDate },
+                            existingRepeatType = e.repeatType,
+                            festivalName = occurrence.name,
+                            festivalLunar = occurrence.lunar,
+                            festivalDate = occurrence.date
+                        )
+                    }
+                    Row(occurrence = occurrence, added = added)
+                }
+            }.collect { rows ->
+                adapter.submitList(rows)
+            }
+        }
+    }
 
-            // 若已有同名同日期的节日事件，直接提示，避免重复添加
-            val existing = repo.observeActive().first()
-                .firstOrNull { it.name == item.name && it.dueDate == due }
+    private fun addFestivalEvent(row: Row) {
+        if (row.added) {
+            Snackbar.make(
+                binding.root,
+                getString(R.string.festival_already_added, row.occurrence.name),
+                Snackbar.LENGTH_SHORT
+            ).show()
+            return
+        }
+        val item = row.occurrence
+        lifecycleScope.launch {
+            val due = item.date.timeInMillis
+
+            // 再查一次当前数据，避免连续点击/页面数据未刷新时重复写入
+            val events = repository.activeSnapshot()
+            val existing = events.firstOrNull { e ->
+                FestivalMatcher.isSameFestival(
+                    existingName = e.name,
+                    existingLunar = e.lunarCalendar,
+                    existingDueDate = Calendar.getInstance().apply { timeInMillis = e.dueDate },
+                    existingRepeatType = e.repeatType,
+                    festivalName = item.name,
+                    festivalLunar = item.lunar,
+                    festivalDate = item.date
+                )
+            }
             if (existing != null) {
                 Snackbar.make(
                     binding.root,
@@ -75,12 +140,12 @@ class FestivalActivity : AppCompatActivity() {
                 endDate = null,
                 endDateString = null,
                 lunarCalendar = item.lunar,
-                repeatType = com.opendays.core.RepeatResolver.RepeatType.YEARLY.code,
+                repeatType = RepeatResolver.RepeatType.YEARLY.code,
                 interval = 1,
                 createAt = System.currentTimeMillis(),
                 lastModified = System.currentTimeMillis()
             )
-            repo.save(entity)
+            repository.save(entity)
             Snackbar.make(
                 binding.root,
                 getString(R.string.festival_added, item.name, item.daysUntil),
@@ -90,8 +155,8 @@ class FestivalActivity : AppCompatActivity() {
     }
 
     private class FestivalAdapter(
-        private val onClick: (Holidays.Occurrence) -> Unit
-    ) : ListAdapter<Holidays.Occurrence, FestivalAdapter.Holder>(Diff) {
+        private val onClick: (Row) -> Unit
+    ) : ListAdapter<Row, FestivalAdapter.Holder>(Diff) {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
             val binding = ItemFestivalBinding.inflate(
@@ -108,8 +173,9 @@ class FestivalActivity : AppCompatActivity() {
             private val binding: ItemFestivalBinding
         ) : RecyclerView.ViewHolder(binding.root) {
 
-            fun bind(item: Holidays.Occurrence) {
+            fun bind(row: Row) {
                 val ctx = binding.root.context
+                val item = row.occurrence
                 binding.tvFestivalName.text = item.name
                 binding.tvFestivalDate.text = String.format(
                     Locale.CHINA, "%d-%02d-%02d %s · %s",
@@ -127,20 +193,22 @@ class FestivalActivity : AppCompatActivity() {
                 } else {
                     ctx.getString(R.string.festival_days_until, item.daysUntil)
                 }
-                binding.root.setOnClickListener { onClick(item) }
+                binding.tvFestivalAction.text = ctx.getString(
+                    if (row.added) R.string.festival_added_action
+                    else R.string.festival_add_action
+                )
+                binding.tvFestivalAction.alpha = if (row.added) 0.55f else 1f
+                binding.root.setOnClickListener { onClick(row) }
             }
         }
 
-        private object Diff : DiffUtil.ItemCallback<Holidays.Occurrence>() {
-            override fun areItemsTheSame(
-                oldItem: Holidays.Occurrence,
-                newItem: Holidays.Occurrence
-            ): Boolean = oldItem.name == newItem.name && oldItem.date == newItem.date
+        private object Diff : DiffUtil.ItemCallback<Row>() {
+            override fun areItemsTheSame(oldItem: Row, newItem: Row): Boolean =
+                oldItem.occurrence.name == newItem.occurrence.name &&
+                        oldItem.occurrence.date == newItem.occurrence.date
 
-            override fun areContentsTheSame(
-                oldItem: Holidays.Occurrence,
-                newItem: Holidays.Occurrence
-            ): Boolean = oldItem == newItem
+            override fun areContentsTheSame(oldItem: Row, newItem: Row): Boolean =
+                oldItem == newItem
         }
     }
 

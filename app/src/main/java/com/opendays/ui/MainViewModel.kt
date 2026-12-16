@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.opendays.App
 import com.opendays.R
 import com.opendays.core.DateHelper
+import com.opendays.core.DayTicker
 import com.opendays.core.FormatHelper
 import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
@@ -106,8 +107,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val selectedCategory = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<MainUiState> =
-        combine(repository.observeActive(), selectedCategory) { events, categoryId ->
-            buildState(events, categoryId)
+        combine(
+            repository.observeActive(),
+            selectedCategory,
+            DayTicker.todayStarts()
+        ) { events, categoryId, dayStartMillis ->
+            buildState(events, categoryId, DayTicker.toCalendar(dayStartMillis))
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -139,9 +144,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // 状态组装
     // ------------------------------------------------------------------
 
-    private fun buildState(events: List<EventEntity>, categoryId: String?): MainUiState {
+    private fun buildState(
+        events: List<EventEntity>,
+        categoryId: String?,
+        today: Calendar
+    ): MainUiState {
         // 一次发射只取一次「今天」，避免跨零点时同一屏内前后不一致
-        val today = DateHelper.todayZero()
         val categories = buildCategories(events)
         val visible = if (categoryId == null) events else events.filter { it.categoryId == categoryId }
         val rows = visible.map { it.toRow(today) }.sortedWith(ROW_ORDER)
