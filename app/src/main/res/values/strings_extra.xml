@@ -46,5 +46,6 @@
     <!-- ================= 提醒 ================= -->
     <string name="reminder_generic">有一件事需要你看一下</string>
     <string name="reminder_channel_name">事件提醒</string>
+    <string name="reminder_channel_description">倒数日事件到期提醒</string>
 
 </resources>

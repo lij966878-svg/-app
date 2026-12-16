@@ -12,7 +12,9 @@ import java.util.UUID
  */
 class EventRepository(
     private val eventDao: EventDao,
-    private val categoryDao: CategoryDao
+    private val categoryDao: CategoryDao,
+    /** 事件数据变化后的通知（由 App 注入：重排提醒、刷新小组件） */
+    private val onEventsChanged: () -> Unit = {}
 ) {
 
     /** 回收站保留时长（毫秒），与 [TrashPolicy.RETENTION_DAYS] 保持一致 */
@@ -86,6 +88,7 @@ class EventRepository(
             lastModified = now
         )
         eventDao.upsert(entity)
+        notifyChanged()
         return id
     }
 
@@ -95,26 +98,38 @@ class EventRepository(
      * 对应原版列表项左滑「删除」——不真删，[TrashPolicy.RETENTION_DAYS] 天后由
      * [purgeExpiredTrash] 物理清理。
      */
-    suspend fun moveToTrash(id: String) = eventDao.moveToTrash(id, System.currentTimeMillis())
+    suspend fun moveToTrash(id: String) {
+        eventDao.moveToTrash(id, System.currentTimeMillis())
+        notifyChanged()
+    }
 
     /**
      * 从回收站恢复。
      *
      * 对应原版回收站的「恢复」。
      */
-    suspend fun restore(id: String) = eventDao.restore(id)
+    suspend fun restore(id: String) {
+        eventDao.restore(id)
+        notifyChanged()
+    }
 
     /**
      * 物理删除单条（回收站里的「立即删除」）。
      */
-    suspend fun deleteHard(id: String) = eventDao.deleteHard(id)
+    suspend fun deleteHard(id: String) {
+        eventDao.deleteHard(id)
+        notifyChanged()
+    }
 
     /**
      * 置顶 / 取消置顶。
      *
      * 对应原版长按菜单的「置顶」。
      */
-    suspend fun setOnTop(id: String, onTop: Boolean) = eventDao.setOnTop(id, onTop)
+    suspend fun setOnTop(id: String, onTop: Boolean) {
+        eventDao.setOnTop(id, onTop)
+        notifyChanged()
+    }
 
     /**
      * 清理过期回收站（启动时调用一次）。
@@ -160,10 +175,16 @@ class EventRepository(
      * @return 合并统计，见 [ImportResult]
      */
     suspend fun importJson(json: String): ImportResult {
-        return when (val decoded = BackupCodec.decode(json)) {
+        val result = when (val decoded = BackupCodec.decode(json)) {
             is BackupCodec.DecodeResult.Failed -> ImportResult(0, 0, 0, listOf(decoded.reason))
             is BackupCodec.DecodeResult.Ok -> merge(decoded)
         }
+        notifyChanged()
+        return result
+    }
+
+    private fun notifyChanged() {
+        runCatching { onEventsChanged() }
     }
 
     /** 合并主流程，见 [importJson] 的判重策略 */

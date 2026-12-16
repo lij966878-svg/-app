@@ -19,13 +19,15 @@ import com.opendays.App
 import com.opendays.R
 import com.opendays.core.FormatHelper
 import com.opendays.core.DayTicker
+import com.opendays.core.EventSchedule
 import com.opendays.databinding.ActivityCalendarSettingsBinding
 import com.opendays.databinding.ItemCalendarManageBinding
+import com.opendays.data.dueCalendar
+import com.opendays.data.endCalendar
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.util.Calendar
 
 /**
  * 管理日历事件（对应参考图一）。
@@ -78,10 +80,22 @@ class CalendarSettingsActivity : AppCompatActivity() {
                 }.collectLatest { (events, today) ->
                     val hidden = CalendarPrefs.hiddenIds(this@CalendarSettingsActivity)
                     items = events.map { e ->
-                        val due = Calendar.getInstance().apply { timeInMillis = e.dueDate }
+                        val due = EventSchedule.displayDue(
+                            dueDate = e.dueCalendar(),
+                            type = e.repeat,
+                            interval = e.interval,
+                            lunar = e.lunarCalendar,
+                            today = today
+                        )
                         val state = FormatHelper.resolveState(
                             dueDate = due,
-                            endDate = e.endDate?.let { Calendar.getInstance().apply { timeInMillis = it } },
+                            endDate = EventSchedule.displayEnd(
+                                dueDate = e.dueCalendar(),
+                                endDate = e.endCalendar(),
+                                hasEndDate = e.hasEndDate,
+                                type = e.repeat,
+                                displayDue = due
+                            ),
                             hasEndDate = e.hasEndDate,
                             today = today
                         )

@@ -129,14 +129,14 @@ object UpdateDownloader {
                 first.disconnect()
                 if (location.isNullOrBlank()) throw IOException("重定向缺少 Location")
                 // 预签名 URL 不需要 Token，这里显式不带，避免泄露到第三方域名
-                return UpdateSource.openConnection(location, token = null)
+                return UpdateSource.openConnection(location, token = null, accept = "*/*")
             }
             // 没有重定向：说明直接返回了二进制，沿用这个连接
             return first
         }
 
         val url = info.apkUrl ?: throw IOException("缺少下载地址")
-        return UpdateSource.openConnection(url, token = null)
+        return UpdateSource.openConnection(url, token = null, accept = "*/*")
     }
 
     /** 计算文件 SHA-256（十六进制小写） */

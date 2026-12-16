@@ -20,6 +20,7 @@ import com.opendays.core.FestivalMatcher
 import com.opendays.core.Holidays
 import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
+import com.opendays.data.dueCalendar
 import com.opendays.databinding.ActivityFestivalBinding
 import com.opendays.databinding.ItemFestivalBinding
 import kotlinx.coroutines.flow.combine
@@ -80,7 +81,7 @@ class FestivalActivity : AppCompatActivity() {
                         FestivalMatcher.isSameFestival(
                             existingName = e.name,
                             existingLunar = e.lunarCalendar,
-                            existingDueDate = Calendar.getInstance().apply { timeInMillis = e.dueDate },
+                            existingDueDate = e.dueCalendar(),
                             existingRepeatType = e.repeatType,
                             festivalName = occurrence.name,
                             festivalLunar = occurrence.lunar,
@@ -114,7 +115,7 @@ class FestivalActivity : AppCompatActivity() {
                 FestivalMatcher.isSameFestival(
                     existingName = e.name,
                     existingLunar = e.lunarCalendar,
-                    existingDueDate = Calendar.getInstance().apply { timeInMillis = e.dueDate },
+                    existingDueDate = e.dueCalendar(),
                     existingRepeatType = e.repeatType,
                     festivalName = item.name,
                     festivalLunar = item.lunar,

@@ -9,10 +9,13 @@ import com.opendays.App
 import com.opendays.R
 import com.opendays.core.DateHelper
 import com.opendays.core.DayTicker
+import com.opendays.core.EventSchedule
 import com.opendays.core.FormatHelper
 import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
 import com.opendays.data.EventRepository
+import com.opendays.data.dueCalendar
+import com.opendays.data.endCalendar
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -196,8 +199,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun EventEntity.toRow(today: Calendar): EventRow {
-        val due = Calendar.getInstance().apply { timeInMillis = dueDate }
-        val end = endDate?.let { millis -> Calendar.getInstance().apply { timeInMillis = millis } }
+        // 重复事件显示「今天起最近一次发生日」，避免旧的原始日期变成永远已过
+        val rawDue = dueCalendar()
+        val rawEnd = endCalendar()
+        val due = EventSchedule.displayDue(
+            dueDate = rawDue,
+            type = repeat,
+            interval = interval,
+            lunar = lunarCalendar,
+            today = today
+        )
+        val end = EventSchedule.displayEnd(
+            dueDate = rawDue,
+            endDate = rawEnd,
+            hasEndDate = hasEndDate,
+            type = repeat,
+            displayDue = due
+        )
 
         val state = FormatHelper.resolveState(
             dueDate = due,

@@ -14,8 +14,11 @@ import com.opendays.App
 import com.opendays.R
 import com.opendays.core.DateHelper
 import com.opendays.core.DayTicker
+import com.opendays.core.EventSchedule
 import com.opendays.core.FormatHelper
 import com.opendays.data.TrashPolicy
+import com.opendays.data.dueCalendar
+import com.opendays.data.endCalendar
 import com.opendays.databinding.ActivityTrashBinding
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -72,8 +75,20 @@ class TrashActivity : AppCompatActivity() {
             val today = DateHelper.todayZero()
 
             val rows = items.map { entity ->
-                val due = Calendar.getInstance().apply { timeInMillis = entity.dueDate }
-                val end = entity.endDate?.let { Calendar.getInstance().apply { timeInMillis = it } }
+                val due = EventSchedule.displayDue(
+                    dueDate = entity.dueCalendar(),
+                    type = entity.repeat,
+                    interval = entity.interval,
+                    lunar = entity.lunarCalendar,
+                    today = today
+                )
+                val end = EventSchedule.displayEnd(
+                    dueDate = entity.dueCalendar(),
+                    endDate = entity.endCalendar(),
+                    hasEndDate = entity.hasEndDate,
+                    type = entity.repeat,
+                    displayDue = due
+                )
                 val state = FormatHelper.resolveState(
                     dueDate = due,
                     endDate = end,

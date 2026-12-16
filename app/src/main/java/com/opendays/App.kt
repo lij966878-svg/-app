@@ -5,6 +5,8 @@ import androidx.room.Room
 import com.opendays.data.AppDatabase
 import com.opendays.data.EventRepository
 import com.opendays.data.Migrations
+import com.opendays.reminder.ReminderScheduler
+import com.opendays.widget.CountdownWidget
 
 /**
  * 应用入口 —— 对应原版 `com.clover.daysmatter.DaysApplication`。
@@ -45,7 +47,11 @@ class App : Application() {
 
         repository = EventRepository(
             eventDao = database.eventDao(),
-            categoryDao = database.categoryDao()
+            categoryDao = database.categoryDao(),
+            onEventsChanged = {
+                ReminderScheduler.rescheduleAll(this)
+                CountdownWidget.refreshAll(this)
+            }
         )
     }
 

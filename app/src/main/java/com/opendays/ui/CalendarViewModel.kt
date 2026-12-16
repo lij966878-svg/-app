@@ -14,12 +14,14 @@ import com.opendays.core.Occurrences
 import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
 import com.opendays.data.EventRepository
+import com.opendays.data.dueCalendar
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 
@@ -35,6 +37,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
 
     /** 当前展示的月份（取该月 1 号 0 点作为游标） */
     private val cursor = MutableStateFlow(DateHelper.todayZero())
+
+    /** 今天 0 点的毫秒时间戳；由 DayTicker 驱动，跨天后自动更新 */
+    private val todayStart = MutableStateFlow(DateHelper.todayZero().timeInMillis)
 
     /** 设置变更（事件显示开关 / 隐藏事件 / 筛选）递增此值触发重算 */
     private val reloadTick = MutableStateFlow(0)
@@ -88,7 +93,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             cursor,
             repository.observeActive(),
             reloadTick,
-            DayTicker.todayStarts()
+            todayStart
         ) { cur, events, _, dayStartMillis ->
             buildState(cur, events, DayTicker.toCalendar(dayStartMillis))
         }.stateIn(
@@ -96,6 +101,26 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT),
             initialValue = CalendarUiState()
         )
+
+    init {
+        viewModelScope.launch {
+            DayTicker.todayStarts().collect { millis ->
+                val previous = DayTicker.toCalendar(todayStart.value)
+                val current = DayTicker.toCalendar(millis)
+                todayStart.value = millis
+
+                // 如果用户正停留在「上一天所在的那个月」，跨月后自动跳到新的当前月
+                val cur = cursor.value
+                val wasOnOldMonth = cur.get(Calendar.YEAR) == previous.get(Calendar.YEAR) &&
+                        cur.get(Calendar.MONTH) == previous.get(Calendar.MONTH)
+                val monthChanged = current.get(Calendar.YEAR) != previous.get(Calendar.YEAR) ||
+                        current.get(Calendar.MONTH) != previous.get(Calendar.MONTH)
+                if (monthChanged && wasOnOldMonth) {
+                    cursor.value = current
+                }
+            }
+        }
+    }
 
     fun refresh() {
         reloadTick.value += 1
@@ -113,7 +138,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun goToToday() {
-        cursor.value = DateHelper.todayZero()
+        cursor.value = DayTicker.toCalendar(todayStart.value)
     }
 
     /** 某天详情（点击格子时弹窗展示） */
@@ -125,10 +150,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         }
         DateHelper.zeroTime(cal)
         val lunar = LunarCalendar.from(cal)
-        val today = DateHelper.todayZero()
+        val today = DayTicker.toCalendar(todayStart.value)
         val visible = filterEvents(events, today)
         val names = visible.filter { entity ->
-            val due = Calendar.getInstance().apply { timeInMillis = entity.dueDate }
+            val due = entity.dueCalendar()
             when {
                 entity.repeat == RepeatResolver.RepeatType.NONE ->
                     DateHelper.daysBetween(due, cal) == 0L
@@ -251,7 +276,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         fun isPassed(day: Calendar): Boolean = DateHelper.daysBetween(day, today) > 0
 
         events.forEach { e ->
-            val due = Calendar.getInstance().apply { timeInMillis = e.dueDate }
+            val due = e.dueCalendar()
             DateHelper.zeroTime(due)
             val duePassed = isPassed(due)
 

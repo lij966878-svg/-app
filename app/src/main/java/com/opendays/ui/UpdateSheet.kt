@@ -132,6 +132,7 @@ class UpdateSheet : BottomSheetDialogFragment() {
         binding.btnAction.isEnabled = false
         binding.progress.visibility = View.VISIBLE
         binding.progress.progress = 0
+        binding.btnLater.isEnabled = false
 
         lifecycleScope.launch {
             try {
@@ -172,6 +173,7 @@ class UpdateSheet : BottomSheetDialogFragment() {
 
                 activity?.runOnUiThread {
                     if (_binding == null) return@runOnUiThread
+                    binding.btnLater.isEnabled = true
                     showState(State.READY)
                     binding.tvBackup.visibility = if (backup != null) View.VISIBLE else View.GONE
                     if (backup != null) {
@@ -183,6 +185,7 @@ class UpdateSheet : BottomSheetDialogFragment() {
             } catch (e: Exception) {
                 activity?.runOnUiThread {
                     if (_binding == null) return@runOnUiThread
+                    binding.btnLater.isEnabled = true
                     showMessage(getString(R.string.update_download_failed, e.message.orEmpty()))
                 }
             }
@@ -241,6 +244,7 @@ class UpdateSheet : BottomSheetDialogFragment() {
     private fun showMessage(text: String) {
         available = null
         downloadedApk = null
+        binding.tvTitle.text = getString(R.string.update_check_now)
         binding.tvChangelog.visibility = View.VISIBLE
         binding.tvChangelog.text = text
         binding.progress.visibility = View.GONE

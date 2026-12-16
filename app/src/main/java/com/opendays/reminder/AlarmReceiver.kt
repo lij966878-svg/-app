@@ -8,24 +8,22 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import com.opendays.App
 import com.opendays.R
 import com.opendays.core.DateHelper
+import com.opendays.core.EventSchedule
 import com.opendays.core.FormatHelper
+import com.opendays.data.dueCalendar
+import com.opendays.data.endCalendar
 import com.opendays.ui.DetailActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.util.Calendar
 
 /**
- * 提醒广播。
- *
- * 对应原版 AlarmReceiver，但去掉：按 categoryId 分流的不同提醒样式、
- * 通知里的快捷操作（标记完成 / 稍后提醒）——原版这两项依赖 Pro 与云同步。
- *
- * 每次触发只做一件事：把该事件的当前文案推一条通知。
+ * 提醒广播：触发时显示通知，并立刻为重复事件/后续事件重排下一次闹钟。
  */
 class AlarmReceiver : BroadcastReceiver() {
 
@@ -35,7 +33,6 @@ class AlarmReceiver : BroadcastReceiver() {
         const val EXTRA_EVENT_NAME = "com.opendays.extra.REMIND_EVENT_NAME"
 
         private const val CHANNEL_ID = "reminder"
-        private const val CHANNEL_NAME = "事件提醒"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -47,7 +44,6 @@ class AlarmReceiver : BroadcastReceiver() {
 
         ensureChannel(context)
 
-        // 通知文案需要读事件详情，用协程异步补
         val pending = goAsync()
         val appContext = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -61,11 +57,24 @@ class AlarmReceiver : BroadcastReceiver() {
                     title = eventName.ifEmpty { appContext.getString(R.string.app_name) }
                     text = appContext.getString(R.string.reminder_generic)
                 } else {
-                    val due = Calendar.getInstance().apply { timeInMillis = event.dueDate }
                     val today = DateHelper.todayZero()
+                    val due = EventSchedule.displayDue(
+                        dueDate = event.dueCalendar(),
+                        type = event.repeat,
+                        interval = event.interval,
+                        lunar = event.lunarCalendar,
+                        today = today
+                    )
+                    val end = EventSchedule.displayEnd(
+                        dueDate = event.dueCalendar(),
+                        endDate = event.endCalendar(),
+                        hasEndDate = event.hasEndDate,
+                        type = event.repeat,
+                        displayDue = due
+                    )
                     val state = FormatHelper.resolveState(
                         dueDate = due,
-                        endDate = event.endDate?.let { Calendar.getInstance().apply { timeInMillis = it } },
+                        endDate = end,
                         hasEndDate = event.hasEndDate,
                         today = today
                     )
@@ -75,6 +84,11 @@ class AlarmReceiver : BroadcastReceiver() {
                 }
 
                 notify(appContext, eventId, title, text)
+
+                // 触发后重排下一次（重复事件推进到下一次发生日；一次性事件已过则取消）
+                if (event != null) {
+                    ReminderScheduler.schedule(appContext, event)
+                }
             } finally {
                 pending.finish()
             }
@@ -82,12 +96,17 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     private fun notify(context: Context, eventId: String, title: String, text: String) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            return
+        }
+
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
         val contentIntent = PendingIntent.getActivity(
             context,
             eventId.hashCode(),
-            Intent(context, DetailActivity::class.java),
+            DetailActivity.intent(context, eventId),
             flags
         )
 
@@ -101,8 +120,7 @@ class AlarmReceiver : BroadcastReceiver() {
             .setContentIntent(contentIntent)
             .build()
 
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(eventId.hashCode(), notification)
+        runCatching { manager.notify(eventId.hashCode(), notification) }
     }
 
     private fun ensureChannel(context: Context) {
@@ -112,10 +130,10 @@ class AlarmReceiver : BroadcastReceiver() {
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            CHANNEL_NAME,
+            context.getString(R.string.reminder_channel_name),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "倒数日事件到期提醒"
+            description = context.getString(R.string.reminder_channel_description)
         }
         manager.createNotificationChannel(channel)
     }

@@ -156,13 +156,17 @@ class CalendarActivity : AppCompatActivity() {
             val message = buildString {
                 append(detail.dateLabel).append("\n")
                 append(detail.lunarLabel).append("\n")
-                detail.solarFestival?.let { append("阳历节日：").append(it).append("\n") }
-                detail.lunarFestival?.let { append("农历节日：").append(it).append("\n") }
+                detail.solarFestival?.let {
+                    append(getString(R.string.calendar_day_dialog_solar, it)).append("\n")
+                }
+                detail.lunarFestival?.let {
+                    append(getString(R.string.calendar_day_dialog_lunar, it)).append("\n")
+                }
                 append("\n")
                 if (detail.events.isEmpty()) {
                     append(getString(R.string.calendar_day_dialog_no_events))
                 } else {
-                    detail.events.forEach { append("· ").append(it).append("\n") }
+                    append(getString(R.string.calendar_day_dialog_events, detail.events.joinToString("、")))
                 }
             }
             MaterialAlertDialogBuilder(this@CalendarActivity)

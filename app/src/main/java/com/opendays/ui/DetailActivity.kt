@@ -17,11 +17,14 @@ import com.opendays.App
 import com.opendays.R
 import com.opendays.core.DateHelper
 import com.opendays.core.DayTicker
+import com.opendays.core.EventSchedule
 import com.opendays.core.DurationFormat
 import com.opendays.core.FormatHelper
 import com.opendays.core.LunarCalendar
 import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
+import com.opendays.data.dueCalendar
+import com.opendays.data.endCalendar
 import com.opendays.databinding.ActivityDetailBinding
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -115,11 +118,24 @@ class DetailActivity : AppCompatActivity() {
     }
 
     private fun render(e: EventEntity) {
-        val due = e.dueDate.toCalendar()
         val today = DateHelper.todayZero()
+        val due = EventSchedule.displayDue(
+            dueDate = e.dueCalendar(),
+            type = e.repeat,
+            interval = e.interval,
+            lunar = e.lunarCalendar,
+            today = today
+        )
+        val end = EventSchedule.displayEnd(
+            dueDate = e.dueCalendar(),
+            endDate = e.endCalendar(),
+            hasEndDate = e.hasEndDate,
+            type = e.repeat,
+            displayDue = due
+        )
         val state = FormatHelper.resolveState(
             dueDate = due,
-            endDate = e.endDate?.toCalendar(),
+            endDate = end,
             hasEndDate = e.hasEndDate,
             today = today
         )
@@ -141,7 +157,7 @@ class DetailActivity : AppCompatActivity() {
 
         binding.tvDateLine.text = FormatHelper.dateLine(
             dueDate = due,
-            endDate = e.endDate?.toCalendar(),
+            endDate = end,
             hasEndDate = e.hasEndDate,
             lunar = e.lunarCalendar,
             today = today
@@ -187,7 +203,12 @@ class DetailActivity : AppCompatActivity() {
     private fun renderCountdown() {
         val e = event ?: return
         if (!e.isPrecise) return
-        val due = e.dueDate.toCalendar()
+        val due = EventSchedule.displayDue(
+            dueDate = e.dueCalendar(),
+            type = e.repeat,
+            interval = e.interval,
+            lunar = e.lunarCalendar
+        )
         // 目标时刻 = 当天 0 点 + 精确偏移
         val target = due.timeInMillis + e.preciseTimeOffset
         binding.tvCountdown.text = String.format(
@@ -273,6 +294,4 @@ class DetailActivity : AppCompatActivity() {
         return super.onOptionsItemSelected(item)
     }
 
-    private fun Long.toCalendar(): Calendar =
-        Calendar.getInstance().apply { timeInMillis = this@toCalendar }
 }

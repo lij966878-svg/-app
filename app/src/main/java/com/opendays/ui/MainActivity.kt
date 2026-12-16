@@ -1,13 +1,18 @@
 package com.opendays.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -21,12 +26,18 @@ import com.opendays.data.EventEntity
 import com.opendays.databinding.ActivityMainBinding
 import com.opendays.update.UpdateCheck
 import com.opendays.update.UpdateManager
+import com.opendays.reminder.ReminderScheduler
+import com.opendays.widget.CountdownWidget
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* 用户选择即可，提醒仍可在系统设置中开启 */ }
 
     private val adapter = EventAdapter(
         onEventClick = { entity -> openEdit(entity.eventId) },
@@ -71,12 +82,38 @@ class MainActivity : AppCompatActivity() {
         setupSwipeToTrash()
         observeState()
         autoCheckUpdateIfDue()
+        requestNotificationPermissionIfNeeded()
+    }
+
+    /** Android 13+ 发通知需要运行时权限；首次启动时请求一次，否则到期提醒不会显示 */
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        val prefs = getSharedPreferences("permission_prefs", MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_NOTIFICATION_ASKED, false)) return
+        prefs.edit().putBoolean(KEY_NOTIFICATION_ASKED, true).apply()
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 回到前台时按「今天」重排提醒与小组件，处理跨天/跨时区的情况
+        ReminderScheduler.rescheduleAll(this)
+        CountdownWidget.refreshAll(this)
     }
 
     private fun autoCheckUpdateIfDue() {
         if (!UpdateManager.shouldAutoCheck(this)) return
+        if (checkingUpdate) return
+        checkingUpdate = true
         lifecycleScope.launch {
-            val result = UpdateManager.check(this@MainActivity, manual = false)
+            val result = try {
+                UpdateManager.check(this@MainActivity, manual = false)
+            } finally {
+                checkingUpdate = false
+            }
             if (result is UpdateCheck.Available && !UpdateManager.isSkipped(this@MainActivity, result.version)) {
                 Snackbar.make(
                     binding.root,
@@ -89,6 +126,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+    private var checkingUpdate = false
 
     private fun observeState() {
         lifecycleScope.launch {
@@ -196,6 +235,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun openEdit(eventId: String?) {
         startActivity(EditActivity.intent(this, eventId))
+    }
+
+    private companion object {
+        const val KEY_NOTIFICATION_ASKED = "notification_asked"
     }
 
     // ---------------------------------------------------------------

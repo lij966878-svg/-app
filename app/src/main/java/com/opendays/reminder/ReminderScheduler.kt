@@ -6,28 +6,27 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import com.opendays.App
-import com.opendays.core.DateHelper
-import com.opendays.core.RepeatResolver
+import com.opendays.core.ReminderTimes
 import com.opendays.data.EventEntity
+import com.opendays.data.dueCalendar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.util.Calendar
 
 /**
  * 提醒调度。
  *
- * 对应原版 EditAlarmActivity + AlarmReceiver 的调度部分。
- *
- * 简化策略：每个事件只挂「下一个到期日的 9:00」这一个闹钟，
- * 不用原版的多段提醒（提前 1 天 / 当天 / 自定义列表）。
- * 存活的闹钟由 [BootReceiver] 在开机后重排。
+ * 每个事件只挂「下一次发生日的 9:00」一个闹钟（按本地日期计算，跨时区/手动改时间时
+ * 在应用回到前台后重排）；提醒触发后会由 [AlarmReceiver] 自动重排下一次。
+ * 闹钟在重启/覆盖安装后由 [BootReceiver] 重排。
  */
 object ReminderScheduler {
 
     private const val REMIND_HOUR = 9
+    private const val PREFS = "reminder_scheduler_prefs"
+    private const val KEY_SCHEDULED_IDS = "scheduled_ids"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -36,7 +35,14 @@ object ReminderScheduler {
         val appContext = context.applicationContext
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-        val target = nextTriggerMillis(event) ?: run {
+        val target = ReminderTimes.nextTriggerMillis(
+            dueDate = event.dueCalendar(),
+            type = event.repeat,
+            interval = event.interval,
+            lunar = event.lunarCalendar,
+            now = java.util.Calendar.getInstance(),
+            remindHour = REMIND_HOUR
+        ) ?: run {
             cancel(appContext, event.eventId)
             return
         }
@@ -56,67 +62,51 @@ object ReminderScheduler {
         }.onFailure {
             runCatching { alarmManager.set(AlarmManager.RTC_WAKEUP, target, pending) }
         }
+        rememberScheduled(appContext, event.eventId)
     }
 
     fun cancel(context: Context, eventId: String) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarmManager.cancel(pendingIntent(context.applicationContext, eventId, ""))
+        forgetScheduled(context.applicationContext, eventId)
     }
 
-    /** 开机后重排所有仍有效的事件 */
+    /**
+     * 重排所有仍有效的事件，并取消已经不在有效列表里的旧闹钟
+     * （删除、移入回收站、导入覆盖后调用）。
+     */
     fun rescheduleAll(context: Context) {
         val appContext = context.applicationContext
         scope.launch {
             val repository = (appContext as? App)?.repository ?: return@launch
             val events = runCatching { repository.observeActive().first() }.getOrDefault(emptyList())
+            val activeIds = events.map { it.eventId }.toSet()
+            val previous = scheduledIds(appContext)
+            (previous - activeIds).forEach { staleId ->
+                val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                alarmManager.cancel(pendingIntent(appContext, staleId, ""))
+            }
+            saveScheduledIds(appContext, activeIds)
             events.forEach { schedule(appContext, it) }
         }
     }
 
-    // ---------------------------------------------------------------
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /**
-     * 下一次触发时间：到期日的 9:00；若已过则按重复规则推下一次。
-     * 已过期且不重复 → null（不排闹钟）。
-     */
-    private fun nextTriggerMillis(event: EventEntity): Long? {
-        val due = Calendar.getInstance().apply { timeInMillis = event.dueDate }
-        val now = System.currentTimeMillis()
+    private fun scheduledIds(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_SCHEDULED_IDS, emptySet())?.toSet().orEmpty()
 
-        var candidate = (due.clone() as Calendar).apply {
-            set(Calendar.HOUR_OF_DAY, REMIND_HOUR)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
+    private fun saveScheduledIds(context: Context, ids: Set<String>) {
+        prefs(context).edit().putStringSet(KEY_SCHEDULED_IDS, ids.toSet()).apply()
+    }
 
-        if (event.repeat == RepeatResolver.RepeatType.NONE) {
-            return candidate.timeInMillis.takeIf { it > now }
-        }
+    private fun rememberScheduled(context: Context, id: String) {
+        saveScheduledIds(context, scheduledIds(context) + id)
+    }
 
-        // 重复事件：用 RepeatResolver 推下一次，再挂到当天 9:00
-        var guard = 0
-        while (candidate.timeInMillis <= now && guard++ < 400) {
-            val next = RepeatResolver.nextOccurrence(
-                dueDate = Calendar.getInstance().apply { timeInMillis = candidate.timeInMillis },
-                type = event.repeat,
-                interval = event.interval,
-                lunar = event.lunarCalendar,
-                today = Calendar.getInstance().apply {
-                    timeInMillis = now
-                    DateHelper.zeroTime(this)
-                }
-            )
-            val advanced = (next.clone() as Calendar).apply {
-                set(Calendar.HOUR_OF_DAY, REMIND_HOUR)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            if (advanced.timeInMillis <= candidate.timeInMillis) break
-            candidate = advanced
-        }
-        return candidate.timeInMillis.takeIf { it > now }
+    private fun forgetScheduled(context: Context, id: String) {
+        saveScheduledIds(context, scheduledIds(context) - id)
     }
 
     private fun pendingIntent(context: Context, eventId: String, name: String): PendingIntent {

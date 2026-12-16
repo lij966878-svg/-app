@@ -28,9 +28,11 @@ object UpdateManager {
     private const val TAG = "UpdateManager"
     private const val PREFS = "update_prefs"
     private const val KEY_LAST_CHECK = "last_check_at"
+    private const val KEY_LAST_FAILURE = "last_failure_at"
     private const val KEY_SKIPPED_VERSION = "skipped_version"
     private const val KEY_SKIPPED_VERSION_CODE = "skipped_version_code"
     private const val CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000   // 24 小时
+    private const val FAILURE_RETRY_MS = 60L * 60 * 1000         // 失败后 1 小时再试
 
     // ------------------------------------------------------------------
     // 节流与跳过
@@ -42,13 +44,24 @@ object UpdateManager {
     /** 是否到了可以自动检查的时间 */
     fun shouldAutoCheck(context: Context): Boolean {
         if (!UpdateSource.isConfigured()) return false
-        val last = prefs(context).getLong(KEY_LAST_CHECK, 0L)
-        return System.currentTimeMillis() - last >= CHECK_INTERVAL_MS
+        val now = System.currentTimeMillis()
+        val lastSuccess = prefs(context).getLong(KEY_LAST_CHECK, 0L)
+        if (now - lastSuccess < CHECK_INTERVAL_MS) return false
+        // 自动检查失败后 1 小时内不再重复打扰；超过 1 小时下次启动再试
+        val lastFailure = prefs(context).getLong(KEY_LAST_FAILURE, 0L)
+        return now - lastFailure >= FAILURE_RETRY_MS
     }
 
     fun markChecked(context: Context) {
         prefs(context).edit()
             .putLong(KEY_LAST_CHECK, System.currentTimeMillis())
+            .remove(KEY_LAST_FAILURE)
+            .apply()
+    }
+
+    fun markFailed(context: Context) {
+        prefs(context).edit()
+            .putLong(KEY_LAST_FAILURE, System.currentTimeMillis())
             .apply()
     }
 
@@ -73,8 +86,8 @@ object UpdateManager {
 
     suspend fun check(context: Context, manual: Boolean = false): UpdateCheck {
         val result = UpdateSource.check(currentVersion())
-        if (manual) {
-            markChecked(context)
+        if (result is UpdateCheck.Failed) {
+            markFailed(context)
         } else {
             markChecked(context)
         }

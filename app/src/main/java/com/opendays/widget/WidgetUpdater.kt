@@ -11,7 +11,10 @@ import android.widget.RemoteViews
 import com.opendays.App
 import com.opendays.R
 import com.opendays.core.DateHelper
+import com.opendays.core.EventSchedule
 import com.opendays.core.FormatHelper
+import com.opendays.data.dueCalendar
+import com.opendays.data.endCalendar
 import com.opendays.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,13 +42,20 @@ object WidgetUpdater {
             val repository = (appContext as? App)?.repository ?: return@launch
             val events = runCatching { repository.observeActive().first() }.getOrDefault(emptyList())
 
-            // 置顶优先 → 其次「距今最近」（未来优先于过去）
+            val today = DateHelper.todayZero()
+            // 置顶优先 → 其次「距今最近」（重复事件按最近一次发生日算）
             val target = events
                 .sortedWith(
                     compareByDescending<com.opendays.data.EventEntity> { it.alwaysOnTop }
                         .thenBy { kotlin.math.abs(DateHelper.daysBetween(
-                            Calendar.getInstance().apply { timeInMillis = it.dueDate },
-                            DateHelper.todayZero()
+                            EventSchedule.displayDue(
+                                dueDate = it.dueCalendar(),
+                                type = it.repeat,
+                                interval = it.interval,
+                                lunar = it.lunarCalendar,
+                                today = today
+                            ),
+                            today
                         )) }
                 )
                 .firstOrNull()
@@ -57,11 +67,23 @@ object WidgetUpdater {
                 views.setTextViewText(R.id.widgetName, appContext.getString(R.string.widget_empty))
                 views.setTextViewText(R.id.widgetDateLine, "")
             } else {
-                val due = Calendar.getInstance().apply { timeInMillis = target.dueDate }
-                val today = DateHelper.todayZero()
+                val due = EventSchedule.displayDue(
+                    dueDate = target.dueCalendar(),
+                    type = target.repeat,
+                    interval = target.interval,
+                    lunar = target.lunarCalendar,
+                    today = today
+                )
+                val end = EventSchedule.displayEnd(
+                    dueDate = target.dueCalendar(),
+                    endDate = target.endCalendar(),
+                    hasEndDate = target.hasEndDate,
+                    type = target.repeat,
+                    displayDue = due
+                )
                 val state = FormatHelper.resolveState(
                     dueDate = due,
-                    endDate = target.endDate?.let { Calendar.getInstance().apply { timeInMillis = it } },
+                    endDate = end,
                     hasEndDate = target.hasEndDate,
                     today = today
                 )

@@ -12,6 +12,8 @@ import com.opendays.core.EventDuplicate
 import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
 import com.opendays.data.EventRepository
+import com.opendays.data.dueCalendar
+import com.opendays.data.endCalendar
 import java.util.Calendar
 import java.util.UUID
 import kotlinx.coroutines.channels.Channel
@@ -79,7 +81,9 @@ data class EditUiState(
     val dateStyle: DateHelper.DateStyle = EditViewModel.DEFAULT_DATE_STYLE,
     val loaded: Boolean = false,
     val saving: Boolean = false,
-    val saved: Boolean = false
+    val saved: Boolean = false,
+    /** 保存成功时的毫秒时间戳；界面用它判断是否已经处理过这次保存 */
+    val savedAt: Long = 0L
 )
 
 /**
@@ -142,9 +146,9 @@ class EditViewModel(
                 current.copy(
                     eventId = entity.eventId,
                     name = entity.name,
-                    dueDate = entity.dueDate.toZeroedCalendar(),
+                    dueDate = entity.dueCalendar(),
                     hasEndDate = entity.hasEndDate,
-                    endDate = entity.endDate?.toZeroedCalendar(),
+                    endDate = entity.endCalendar(),
                     lunar = entity.lunarCalendar,
                     repeatType = entity.repeat,
                     interval = entity.interval.coerceIn(INTERVAL_MIN, INTERVAL_MAX),
@@ -284,7 +288,7 @@ class EditViewModel(
                     EventDuplicate.isDuplicate(
                         existingId = existing.eventId,
                         existingName = existing.name,
-                        existingDueDate = existing.dueDate.toZeroedCalendar(),
+                        existingDueDate = existing.dueCalendar(),
                         candidateId = entity.eventId,
                         candidateName = entity.name,
                         candidateDueDate = dueZero
@@ -297,7 +301,7 @@ class EditViewModel(
                 }
                 repository.save(entity)
                 original = entity
-                _state.update { it.copy(saving = false, saved = true) }
+                _state.update { it.copy(saving = false, saved = true, savedAt = System.currentTimeMillis()) }
             } catch (e: Exception) {
                 _state.update { it.copy(saving = false) }
                 _messages.trySend(R.string.edit_error_save_failed)

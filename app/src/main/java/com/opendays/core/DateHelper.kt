@@ -4,6 +4,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * 日期工具 —— 逆向自 com.clover.daysmatter.nv1（DateHelper）
@@ -30,10 +31,25 @@ object DateHelper {
      * 这类场景会算错一天 —— 原版就是这么处理的（nv1.OooO00o）。
      */
     fun daysBetween(from: Calendar, to: Calendar): Long {
-        val a = from.clone() as Calendar
-        val b = to.clone() as Calendar
-        zeroTime(a)
-        zeroTime(b)
+        // 用「年/月/日」字段在 UTC 下重新组装再相减，避免夏令时切换日
+        // （当地当天只有 23 或 25 小时）被毫秒除法算成 0 天或 2 天。
+        val utc = TimeZone.getTimeZone("UTC")
+        val a = Calendar.getInstance(utc).apply {
+            clear()
+            set(
+                from.get(Calendar.YEAR),
+                from.get(Calendar.MONTH),
+                from.get(Calendar.DAY_OF_MONTH)
+            )
+        }
+        val b = Calendar.getInstance(utc).apply {
+            clear()
+            set(
+                to.get(Calendar.YEAR),
+                to.get(Calendar.MONTH),
+                to.get(Calendar.DAY_OF_MONTH)
+            )
+        }
         // 返回 to - from：to 在 from 之后为正数，之前为负数
         return (b.timeInMillis - a.timeInMillis) / MILLIS_PER_DAY
     }
@@ -46,6 +62,37 @@ object DateHelper {
 
     /** 今天的 0 点 */
     fun todayZero(): Calendar = Calendar.getInstance().apply { zeroTime(this) }
+
+    /**
+     * 本地日期 → MaterialDatePicker 需要的 UTC 毫秒值。
+     * 直接用本地零点毫秒传给选择器，在 UTC+8 会被当成前一天 16:00 UTC，显示成前一天。
+     */
+    fun toPickerMillis(localDate: Calendar): Long {
+        val utc = TimeZone.getTimeZone("UTC")
+        val c = Calendar.getInstance(utc).apply {
+            clear()
+            set(
+                localDate.get(Calendar.YEAR),
+                localDate.get(Calendar.MONTH),
+                localDate.get(Calendar.DAY_OF_MONTH)
+            )
+        }
+        return c.timeInMillis
+    }
+
+    /** MaterialDatePicker 返回的 UTC 毫秒 → 本地当天 0 点 */
+    fun fromPickerMillis(pickerMillis: Long): Calendar {
+        val utc = TimeZone.getTimeZone("UTC")
+        val c = Calendar.getInstance(utc).apply { timeInMillis = pickerMillis }
+        return Calendar.getInstance().apply {
+            clear()
+            set(
+                c.get(Calendar.YEAR),
+                c.get(Calendar.MONTH),
+                c.get(Calendar.DAY_OF_MONTH)
+            )
+        }
+    }
 
     fun endOfToday(): Calendar = Calendar.getInstance().apply {
         time = Date()

@@ -113,15 +113,12 @@ class EditActivity : AppCompatActivity() {
 
         val picker = MaterialDatePicker.Builder.datePicker()
             .setTitleText(if (isEnd) R.string.edit_picker_end_title else R.string.edit_picker_due_title)
-            .setSelection(current.timeInMillis)
+            .setSelection(DateHelper.toPickerMillis(current))
             .build()
 
         picker.addOnPositiveButtonClickListener { millis ->
-            // MaterialDatePicker 给的是 UTC 当天 0 点，转成本地 0 点
-            val cal = Calendar.getInstance().apply {
-                timeInMillis = millis
-                DateHelper.zeroTime(this)
-            }
+            // MaterialDatePicker 给的是 UTC 当天 0 点，按年月日还原成本地 0 点（跨时区不偏移）
+            val cal = DateHelper.fromPickerMillis(millis)
             if (isEnd) viewModel.onEndDatePicked(cal) else viewModel.onDueDatePicked(cal)
         }
         picker.show(supportFragmentManager, if (isEnd) "picker_end" else "picker_due")
@@ -193,7 +190,8 @@ class EditActivity : AppCompatActivity() {
                 viewModel.state.collect { s ->
                     if (!s.loaded) return@collect
                     render(s)
-                    if (s.saved) {
+                    if (s.saved && s.savedAt != handledSavedAt) {
+                        handledSavedAt = s.savedAt
                         saveDateStyle(s.dateStyle)
                         finish()
                     }
@@ -219,6 +217,8 @@ class EditActivity : AppCompatActivity() {
             }
         }
     }
+
+    private var handledSavedAt = 0L
 
     private fun render(s: EditUiState) {
         if (binding.etName.text?.toString() != s.name) binding.etName.setText(s.name)
