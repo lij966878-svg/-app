@@ -37,8 +37,47 @@ object Migrations {
      * 否则已有行会插入失败。
      */
 
+    /**
+     * v1 → v2：新增「照片」功能的两张表。
+     *
+     *  - photo_categories：照片分类（自拍 / 散步 …）
+     *  - photos：照片元数据（文件本体存在 filesDir/photos/，不进数据库）
+     */
+    val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `photo_categories` (" +
+                        "`categoryId` TEXT NOT NULL, " +
+                        "`name` TEXT NOT NULL, " +
+                        "`sortOrder` INTEGER NOT NULL, " +
+                        "`createAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`categoryId`))"
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `photos` (" +
+                        "`photoId` TEXT NOT NULL, " +
+                        "`categoryId` TEXT NOT NULL, " +
+                        "`fileName` TEXT NOT NULL, " +
+                        "`mimeType` TEXT NOT NULL, " +
+                        "`width` INTEGER NOT NULL, " +
+                        "`height` INTEGER NOT NULL, " +
+                        "`sizeBytes` INTEGER NOT NULL, " +
+                        "`addedAt` INTEGER NOT NULL, " +
+                        "`sortOrder` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`photoId`))"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_photos_categoryId` ON `photos` (`categoryId`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_photos_addedAt` ON `photos` (`addedAt`)"
+            )
+            PhotoDefaults.seed(db)
+        }
+    }
+
     /** 全部迁移，按顺序登记 */
     val ALL: Array<Migration> = arrayOf(
-        // MIGRATION_1_2,
+        MIGRATION_1_2,
     )
 }

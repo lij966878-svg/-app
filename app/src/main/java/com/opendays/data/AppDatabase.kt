@@ -16,8 +16,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * 也不注册任何 Migration —— 后续加字段时再补 `Migration` 并把本值 +1。
  */
 @Database(
-    entities = [EventEntity::class, CategoryEntity::class],
-    version = 1,
+    entities = [EventEntity::class, CategoryEntity::class, PhotoCategoryEntity::class, PhotoEntity::class],
+    version = 2,
     // 开启 schema 导出：每次改字段都会在 app/schemas/ 下生成一份 JSON 快照，
     // 迁移测试（MigrationTestHelper）靠它比对，也是「数据不丢」的凭证。
     exportSchema = true
@@ -30,6 +30,9 @@ abstract class AppDatabase : RoomDatabase() {
 
     /** 分类表访问入口 */
     abstract fun categoryDao(): CategoryDao
+
+    /** 照片与照片分类访问入口 */
+    abstract fun photoDao(): PhotoDao
 
     companion object {
 
@@ -79,6 +82,7 @@ abstract class AppDatabase : RoomDatabase() {
                         arrayOf<Any>(category.categoryId, category.name, 1, category.sortOrder)
                     )
                 }
+                PhotoDefaults.seed(db)
             }
         }
     }

@@ -13,6 +13,10 @@
         android:icon="@drawable/ic_nav_festival"
         android:title="@string/nav_festival" />
     <item
+        android:id="@+id/nav_photo"
+        android:icon="@drawable/ic_nav_photo"
+        android:title="@string/nav_photo" />
+    <item
         android:id="@+id/nav_more"
         android:icon="@drawable/ic_nav_more"
         android:title="@string/nav_more" />

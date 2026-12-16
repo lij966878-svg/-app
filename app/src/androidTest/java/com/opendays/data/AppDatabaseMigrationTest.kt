@@ -44,6 +44,42 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    /** v1 → v2：新增照片相关两张表，且原有事件数据不丢 */
+    @Test
+    fun migrate1To2_keepsEventsAndSeedsPhotoCategories() {
+        helper.createDatabase(DB_NAME, 1).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO events
+                    (eventId, name, dueDate, createAt, lastModified,
+                     hasEndDate, inTrash, lunarCalendar, alwaysOnTop, unStar,
+                     repeatType, interval, isPrecise, preciseTimeOffset,
+                     includeDueDate, isAccurateDate, timezoneOffset, sortOrder)
+                VALUES
+                    ('test-1', '测试事件', 1790000000000, 1790000000000, 1790000000000,
+                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0)
+                """.trimIndent()
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            DB_NAME, 2, true, Migrations.MIGRATION_1_2
+        ).use { db ->
+            db.query("SELECT name FROM events WHERE eventId = 'test-1'").use { c ->
+                org.junit.Assert.assertTrue(c.moveToFirst())
+                org.junit.Assert.assertEquals("测试事件", c.getString(0))
+            }
+            db.query("SELECT COUNT(*) FROM photo_categories").use { c ->
+                org.junit.Assert.assertTrue(c.moveToFirst())
+                org.junit.Assert.assertTrue(c.getInt(0) >= 2)
+            }
+            db.query("SELECT COUNT(*) FROM photos").use { c ->
+                org.junit.Assert.assertTrue(c.moveToFirst())
+                org.junit.Assert.assertEquals(0, c.getInt(0))
+            }
+        }
+    }
+
     /*
      * ============================================================
      * 新增迁移时，取消注释并改成实际的版本号

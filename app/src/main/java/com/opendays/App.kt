@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.opendays.data.AppDatabase
 import com.opendays.data.EventRepository
 import com.opendays.data.Migrations
+import com.opendays.data.PhotoRepository
 import com.opendays.reminder.ReminderScheduler
 import com.opendays.widget.CountdownWidget
 
@@ -31,6 +32,10 @@ class App : Application() {
     lateinit var repository: EventRepository
         private set
 
+    /** 进程内唯一照片仓库实例，由 [onCreate] 赋值 */
+    lateinit var photoRepository: PhotoRepository
+        private set
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -52,6 +57,11 @@ class App : Application() {
                 ReminderScheduler.rescheduleAll(this)
                 CountdownWidget.refreshAll(this)
             }
+        )
+
+        photoRepository = PhotoRepository(
+            context = this,
+            photoDao = database.photoDao()
         )
     }
 

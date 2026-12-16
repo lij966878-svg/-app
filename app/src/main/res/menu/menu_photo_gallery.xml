@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_add_photo"
+        android:icon="@drawable/ic_add_white"
+        android:title="@string/photo_add"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_rename_category"
+        android:title="@string/photo_rename_category"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_delete_category"
+        android:title="@string/photo_delete_category"
+        app:showAsAction="never" />
+</menu>

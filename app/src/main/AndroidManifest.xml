@@ -48,6 +48,9 @@
         <activity android:name=".ui.CalendarSettingsActivity" android:exported="false" />
         <activity android:name=".ui.FestivalActivity" android:exported="false" />
         <activity android:name=".ui.TrashActivity" android:exported="false" />
+        <activity android:name=".ui.PhotoCategoriesActivity" android:exported="false" />
+        <activity android:name=".ui.PhotoGalleryActivity" android:exported="false" />
+        <activity android:name=".ui.PhotoViewerActivity" android:exported="false" />
 
         <receiver
             android:name=".reminder.AlarmReceiver"

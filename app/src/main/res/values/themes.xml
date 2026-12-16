@@ -45,4 +45,15 @@
 
     </style>
 
+    <!-- 照片圆角：分类封面 12dp、照片格子 8dp -->
+    <style name="ShapeAppearanceOverlay.OpenDays.Rounded8" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">8dp</item>
+    </style>
+
+    <style name="ShapeAppearanceOverlay.OpenDays.Rounded12" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+
 </resources>

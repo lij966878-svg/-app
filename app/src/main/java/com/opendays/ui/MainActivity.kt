@@ -71,6 +71,9 @@ class MainActivity : AppCompatActivity() {
                 R.id.nav_festival -> {
                     startActivity(FestivalActivity.intent(this)); true
                 }
+                R.id.nav_photo -> {
+                    startActivity(PhotoCategoriesActivity.intent(this)); true
+                }
                 R.id.nav_more -> {
                     showMoreMenu(); true
                 }
