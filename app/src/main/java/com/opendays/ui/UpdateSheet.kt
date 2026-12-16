@@ -105,7 +105,7 @@ class UpdateSheet : BottomSheetDialogFragment() {
 
         if (info.apkSize > 0) {
             binding.tvSize.text = String.format(
-                Locale.CHINA, getString(R.string.update_size_fmt), info.apkSize / 1024 / 1024
+                Locale.CHINA, getString(R.string.update_size_fmt), info.apkSize / 1024.0 / 1024.0
             )
             binding.tvSize.visibility = View.VISIBLE
         } else {
@@ -150,14 +150,14 @@ class UpdateSheet : BottomSheetDialogFragment() {
                             binding.tvProgress.text = String.format(
                                 Locale.CHINA,
                                 getString(R.string.update_progress_fmt),
-                                done / 1024 / 1024,
-                                total / 1024 / 1024
+                                done / 1024.0 / 1024.0,
+                                total / 1024.0 / 1024.0
                             )
                         } else {
                             binding.tvProgress.text = String.format(
                                 Locale.CHINA,
                                 getString(R.string.update_progress_unknown_fmt),
-                                done / 1024 / 1024
+                                done / 1024.0 / 1024.0
                             )
                         }
                     }
@@ -244,12 +244,17 @@ class UpdateSheet : BottomSheetDialogFragment() {
     private fun showMessage(text: String) {
         available = null
         downloadedApk = null
+        binding.tvSize.visibility = View.GONE
         binding.tvTitle.text = getString(R.string.update_check_now)
         binding.tvChangelog.visibility = View.VISIBLE
         binding.tvChangelog.text = text
         binding.progress.visibility = View.GONE
+        binding.tvProgress.visibility = View.GONE
+        binding.tvBackup.visibility = View.GONE
         binding.btnAction.text = getString(R.string.update_retry)
         binding.btnAction.isEnabled = true
+        // 失败后「重试」重新走检查；否则 available == null 时点按钮会什么都不发生
+        binding.btnAction.setOnClickListener { startCheck() }
     }
 
     override fun onDestroyView() {

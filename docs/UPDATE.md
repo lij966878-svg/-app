@@ -28,7 +28,17 @@ Snackbar 提示 / 弹窗显示更新说明
 
 ## 二、两种更新源（选一个）
 
-### 方案 A：直接读私有仓库的 Release
+### 方案 A：直接读公开仓库的 Release（当前默认）
+
+公开仓库无需 Token：
+
+1. 先尝试 `api.github.com/repos/{owner}/{repo}/releases/latest`
+2. 未登录 API 容易被共享出口 IP 限流（HTTP 403/429），失败时自动回退到
+   `https://github.com/{owner}/{repo}/releases/latest` 网页与
+   `releases/expanded_assets/{tag}` 片段，解析版本号、更新说明、APK 链接与 SHA-256
+3. 两条路都失败才会提示检查失败
+
+### 方案 A+：私有仓库的 Release（需要 Token）
 
 `local.properties`：
 
@@ -88,7 +98,9 @@ update.manifestUrl=https://raw.githubusercontent.com/你的用户名/更新仓�
 |---|---|
 | `update/UpdateCheck.kt` | 结果模型 + 版本号语义比较 |
 | `update/UpdateSource.kt` | 两种模式的网络请求与 JSON 解析 |
-| `update/UpdateDownloader.kt` | 下载 APK（含私有仓库的 302 处理、SHA-256 校验） |
+| `update/UpdateDownloader.kt` | 下载 APK（断点续传、自动重试、镜像回退、私有仓库 302 处理、SHA-256 校验） |
+| `update/DownloadSources.kt` | 下载线路候选、Content-Range 解析、错误文案转换 |
+| `update/GitHubHtmlParser.kt` | 公开 Release 网页解析 |
 | `update/ApkInstaller.kt` | FileProvider + 安装 Intent + 未知来源权限 |
 | `update/UpdateManager.kt` | 节流、「跳过此版本」、**安装前备份** |
 | `ui/UpdateSheet.kt` | 弹窗 UI（检查 → 下载进度 → 安装） |

@@ -10,12 +10,12 @@
     <string name="update_not_configured">未配置更新源，请检查 local.properties 里的 update.owner / update.repo</string>
     <string name="update_failed">检查失败：%1$s</string>
     <string name="update_no_changelog">这个版本没有提供更新说明。</string>
-    <string name="update_size_fmt">安装包约 %1$d MB</string>
+    <string name="update_size_fmt">安装包约 %1$.1f MB</string>
     <string name="update_download">下载并安装</string>
     <string name="update_downloading">正在下载…</string>
     <string name="update_download_failed">下载失败：%1$s</string>
-    <string name="update_progress_fmt">%1$d MB / %2$d MB</string>
-    <string name="update_progress_unknown_fmt">已下载 %1$d MB</string>
+    <string name="update_progress_fmt">%1$.1f MB / %2$.1f MB</string>
+    <string name="update_progress_unknown_fmt">已下载 %1$.1f MB</string>
     <string name="update_ready_title">下载完成，可以安装</string>
     <string name="update_install">立即安装</string>
     <string name="update_install_failed">安装请求未能发出，请检查系统设置</string>
