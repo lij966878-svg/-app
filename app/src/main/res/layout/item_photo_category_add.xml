@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 方向C 相册抽屉：分类墙最后一个「新建分类」虚线卡片 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardAddCategory"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="5dp"
+    android:background="@drawable/bg_add_category_dashed"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingTop="40dp"
+    android:paddingBottom="40dp">
+
+    <TextView
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@drawable/bg_photo_add_circle"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:text="@string/photo_add_symbol"
+        android:textColor="@color/photo_blue_deep"
+        android:textSize="26sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/photo_new_category"
+        android:textColor="@color/photo_blue_deep"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+</LinearLayout>

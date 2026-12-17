@@ -101,6 +101,9 @@ class PhotoGalleryActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
                     adapter.submitList(state.photos)
+                    supportActionBar?.subtitle = getString(
+                        R.string.photo_category_count_fmt, state.photos.size
+                    )
                     val empty = state.photos.isEmpty()
                     binding.emptyState.visibility = if (empty) View.VISIBLE else View.GONE
                     binding.recyclerPhotos.visibility = if (empty) View.GONE else View.VISIBLE

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 方向C 相册抽屉：压在照片上的白色分类标签 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/photo_tag_bg" />
+    <corners android:radius="12dp" />
+</shape>

@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 方向C 相册抽屉：宫格照片格子（3 列，小圆角，无阴影） -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/cardPhoto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="3dp"
+    android:layout_margin="2dp"
     android:clickable="true"
     android:focusable="true"
     android:longClickable="true"
-    app:cardBackgroundColor="?attr/colorSurfaceVariant"
-    app:cardCornerRadius="8dp"
+    app:cardBackgroundColor="@color/photo_placeholder"
+    app:cardCornerRadius="6dp"
     app:cardElevation="0dp"
     app:strokeWidth="0dp">
 

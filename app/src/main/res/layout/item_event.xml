@@ -1,61 +1,111 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!--
+    方向A 纸本年历：纸本列表行。
+    左侧序号、中间事件名与日期、右侧「还有/已经 N 天」；行尾一根细线当分隔。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cardEvent"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="5dp"
+    android:layout_marginStart="2dp"
+    android:layout_marginEnd="2dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="#FFFFFFFF"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="2dp"
-    app:cardPreventCornerOverlap="false"
-    app:strokeWidth="0dp">
+    android:foreground="?attr/selectableItemBackground"
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="10dp"
+        android:paddingBottom="9dp">
 
         <TextView
-            android:id="@+id/textHeader"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_card_header"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp"
-            android:textColor="#FFFFFFFF"
-            android:textSize="14sp"
-            tools:text="圣诞快乐还有" />
-
-        <TextView
-            android:id="@+id/textDayCount"
-            android:layout_width="match_parent"
-            android:layout_height="100dp"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textColor="#333333"
-            android:textSize="48sp"
-            android:textStyle="bold"
-            tools:text="10" />
-
-        <TextView
-            android:id="@+id/textDateLine"
-            android:layout_width="match_parent"
-            android:layout_height="34dp"
-            android:background="@drawable/bg_card_date"
-            android:gravity="center"
-            android:maxLines="1"
-            android:textColor="#8A8A8A"
+            android:id="@+id/tvPosition"
+            android:layout_width="24dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:paddingTop="3dp"
+            android:textColor="@color/paper_ink_soft"
             android:textSize="12sp"
-            tools:text="2026-12-25 周三" />
+            tools:text="1" />
 
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvEventName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/paper_ink"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                tools:text="平安夜" />
+
+            <TextView
+                android:id="@+id/tvEventDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/paper_ink_soft"
+                android:textSize="12sp"
+                tools:text="2026-12-24 周四" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvCountPrefix"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="2dp"
+                android:fontFamily="serif"
+                android:textColor="@color/paper_ink_soft"
+                android:textSize="12sp"
+                tools:text="还有" />
+
+            <TextView
+                android:id="@+id/tvCountNumber"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="serif"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/paper_ink"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                tools:text="8" />
+
+            <TextView
+                android:id="@+id/tvCountUnit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:fontFamily="serif"
+                android:textColor="@color/paper_ink_soft"
+                android:textSize="12sp"
+                tools:text="天" />
+        </LinearLayout>
     </LinearLayout>
 
-</com.google.android.material.card.MaterialCardView>
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/paper_rule" />
+</LinearLayout>

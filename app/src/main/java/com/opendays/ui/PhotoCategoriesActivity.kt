@@ -13,7 +13,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -22,14 +22,15 @@ import com.opendays.App
 import com.opendays.R
 import com.opendays.data.PhotoCategorySummary
 import com.opendays.databinding.ActivityPhotoCategoriesBinding
+import com.opendays.databinding.ItemPhotoCategoryAddBinding
 import com.opendays.databinding.ItemPhotoCategoryBinding
 import kotlinx.coroutines.launch
 
 /**
- * 照片首页：按分类（自拍 / 散步 …）展示照片分支。
+ * 照片首页（方向C 相册抽屉）：按分类（自拍 / 散步 …）展示照片分支。
  *
- * 照片不会直接堆在这个页面：用户先看到分类卡片（封面 + 数量），
- * 点进某个分类再查看/添加该分类下的照片。
+ * 封面墙两列；分类卡片封面铺满，最后一张是「新建分类」虚线卡。
+ * 点分类进入宫格；长按分类重命名或删除。
  */
 class PhotoCategoriesActivity : AppCompatActivity() {
 
@@ -38,7 +39,8 @@ class PhotoCategoriesActivity : AppCompatActivity() {
 
     private val adapter = CategoryAdapter(
         onClick = { summary -> openGallery(summary) },
-        onLongClick = { summary -> showCategoryActions(summary) }
+        onLongClick = { summary -> showCategoryActions(summary) },
+        onAddClick = { createCategory() }
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,7 +54,7 @@ class PhotoCategoriesActivity : AppCompatActivity() {
         binding.root.applyBottomInset()
         applySystemBarIcons(whiteOnTopBar = true)
 
-        binding.recyclerCategories.layoutManager = LinearLayoutManager(this)
+        binding.recyclerCategories.layoutManager = GridLayoutManager(this, GRID_COLUMNS)
         binding.recyclerCategories.adapter = adapter
 
         observe()
@@ -63,10 +65,14 @@ class PhotoCategoriesActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 repository.observeCategorySummaries().collect { list ->
-                    adapter.submitList(list)
-                    val empty = list.isEmpty()
-                    binding.emptyState.visibility = if (empty) View.VISIBLE else View.GONE
-                    binding.recyclerCategories.visibility = if (empty) View.GONE else View.VISIBLE
+                    val entries: List<Entry> = buildList {
+                        list.forEach { add(Entry.Category(it)) }
+                        add(Entry.Add)
+                    }
+                    adapter.submitList(entries)
+                    // 分类墙里始终有「新建分类」卡片，空列表时直接用卡片引导，不再叠空状态图
+                    binding.emptyState.visibility = View.GONE
+                    binding.recyclerCategories.visibility = View.VISIBLE
                 }
             }
         }
@@ -199,20 +205,45 @@ class PhotoCategoriesActivity : AppCompatActivity() {
 
     // ---------------------------------------------------------------
 
+    /** 分类墙条目：真实分类或最后一张「新建分类」卡 */
+    private sealed interface Entry {
+        data class Category(val summary: PhotoCategorySummary) : Entry
+        data object Add : Entry
+    }
+
     private class CategoryAdapter(
         private val onClick: (PhotoCategorySummary) -> Unit,
-        private val onLongClick: (PhotoCategorySummary) -> Unit
-    ) : ListAdapter<PhotoCategorySummary, CategoryAdapter.Holder>(Diff) {
+        private val onLongClick: (PhotoCategorySummary) -> Unit,
+        private val onAddClick: () -> Unit
+    ) : ListAdapter<Entry, RecyclerView.ViewHolder>(Diff) {
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-            val binding = ItemPhotoCategoryBinding.inflate(
-                LayoutInflater.from(parent.context), parent, false
-            )
-            return Holder(binding)
+        override fun getItemViewType(position: Int): Int = when (getItem(position)) {
+            is Entry.Category -> TYPE_CATEGORY
+            Entry.Add -> TYPE_ADD
         }
 
-        override fun onBindViewHolder(holder: Holder, position: Int) {
-            holder.bind(getItem(position))
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inflater = LayoutInflater.from(parent.context)
+            return if (viewType == TYPE_ADD) {
+                AddHolder(ItemPhotoCategoryAddBinding.inflate(inflater, parent, false))
+            } else {
+                Holder(ItemPhotoCategoryBinding.inflate(inflater, parent, false))
+            }
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            when (val entry = getItem(position)) {
+                is Entry.Category -> (holder as Holder).bind(entry.summary)
+                Entry.Add -> (holder as AddHolder).bind(onAddClick)
+            }
+        }
+
+        private inner class AddHolder(
+            private val binding: ItemPhotoCategoryAddBinding
+        ) : RecyclerView.ViewHolder(binding.root) {
+            fun bind(action: () -> Unit) {
+                binding.root.setOnClickListener { action() }
+            }
         }
 
         inner class Holder(
@@ -223,20 +254,26 @@ class PhotoCategoriesActivity : AppCompatActivity() {
                 val ctx = binding.root.context
                 binding.tvCategoryName.text = item.name
                 binding.tvCategoryCount.text = ctx.getString(
-                    R.string.photo_category_count_fmt, item.photoCount
+                    R.string.photo_category_count_short_fmt, item.photoCount
+                )
+                binding.ivCover.contentDescription = ctx.getString(
+                    R.string.photo_category_cover_desc, item.name, item.photoCount
                 )
                 val coverName = item.coverFileName
                 if (coverName.isNullOrBlank()) {
                     binding.ivCover.setImageDrawable(null)
                     binding.ivCover.tag = null
+                    binding.tvCoverInitial.visibility = View.VISIBLE
+                    binding.tvCoverInitial.text = item.name.take(1)
                 } else {
+                    binding.tvCoverInitial.visibility = View.GONE
                     val repo = (ctx.applicationContext as App).photoRepository
                     PhotoImageLoader.loadThumb(
                         imageView = binding.ivCover,
                         key = "cover:$coverName",
                         source = repo.fileForName(coverName),
                         thumb = repo.thumbForFileName(coverName),
-                        targetPx = 200
+                        targetPx = 480
                     )
                 }
                 binding.root.setOnClickListener { onClick(item) }
@@ -247,20 +284,27 @@ class PhotoCategoriesActivity : AppCompatActivity() {
             }
         }
 
-        private object Diff : DiffUtil.ItemCallback<PhotoCategorySummary>() {
-            override fun areItemsTheSame(
-                oldItem: PhotoCategorySummary,
-                newItem: PhotoCategorySummary
-            ): Boolean = oldItem.categoryId == newItem.categoryId
+        private object Diff : DiffUtil.ItemCallback<Entry>() {
+            override fun areItemsTheSame(oldItem: Entry, newItem: Entry): Boolean = when {
+                oldItem is Entry.Category && newItem is Entry.Category ->
+                    oldItem.summary.categoryId == newItem.summary.categoryId
+                oldItem is Entry.Add && newItem is Entry.Add -> true
+                else -> false
+            }
 
-            override fun areContentsTheSame(
-                oldItem: PhotoCategorySummary,
-                newItem: PhotoCategorySummary
-            ): Boolean = oldItem == newItem
+            override fun areContentsTheSame(oldItem: Entry, newItem: Entry): Boolean =
+                oldItem == newItem
+        }
+
+        private companion object {
+            const val TYPE_CATEGORY = 0
+            const val TYPE_ADD = 1
         }
     }
 
     companion object {
+        private const val GRID_COLUMNS = 2
+
         fun intent(context: Context): Intent = Intent(context, PhotoCategoriesActivity::class.java)
     }
 }

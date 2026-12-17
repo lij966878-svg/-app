@@ -43,4 +43,29 @@
     <color name="card_header_past">#F2851E</color>
     <color name="card_header_today">#3485E4</color>
 
+    <!-- 方向A 纸本年历 -->
+    <color name="paper_page">#FBF8F1</color>
+    <color name="paper_card">#F4EFE4</color>
+    <color name="paper_rule">#D8CDBA</color>
+    <color name="paper_ink">#26221C</color>
+    <color name="paper_ink_soft">#5F564C</color>
+    <color name="paper_seal">#A0472A</color>
+    <color name="paper_seal_ink">#FFF6EC</color>
+    <color name="paper_chip">#EFE7D6</color>
+
+    <!-- 方向C 相册抽屉 -->
+    <color name="photo_blue">#1F6BD1</color>
+    <color name="photo_blue_soft">#DCE8F7</color>
+    <color name="photo_blue_deep">#164E9C</color>
+    <color name="photo_ink">#14213D</color>
+    <color name="photo_muted">#5E6B7A</color>
+    <color name="photo_page">#F3F6FB</color>
+    <color name="photo_rule">#D7E1EE</color>
+    <color name="photo_card">#FFFFFF</color>
+    <color name="photo_placeholder">#E7EEF7</color>
+    <color name="photo_dashed">#B7C9E0</color>
+    <color name="photo_tag_bg">#F2FFFFFF</color>
+    <color name="photo_count_bg">#B314213D</color>
+    <color name="photo_count_ink">#FFFFFF</color>
+
 </resources>

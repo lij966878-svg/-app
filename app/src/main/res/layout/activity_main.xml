@@ -1,27 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    首页（方向A 纸本年历）。
+    暖纸底 + 墨色标题；列表由 EventAdapter 渲染：第一项是撕页大卡，后面是纸本列表行。
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
+    android:background="@color/paper_page"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/brand_coral">
+        android:background="@color/paper_page"
+        app:elevation="0dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/brand_coral"
+            android:background="@color/paper_page"
             app:title="@string/main_title"
-            app:titleTextColor="#FFFFFFFF" />
+            app:titleTextAppearance="@style/OpenDays.ToolbarTitle"
+            app:titleTextColor="@color/paper_ink" />
     </com.google.android.material.appbar.AppBarLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:background="@color/paper_rule" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -33,8 +46,11 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:padding="6dp"
-            android:scrollbars="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="16dp"
+            android:scrollbars="none"
             tools:listitem="@layout/item_event" />
 
         <LinearLayout
@@ -55,7 +71,7 @@
                 android:layout_height="120dp"
                 android:importantForAccessibility="no"
                 app:srcCompat="@drawable/ic_empty_state"
-                app:tint="?attr/colorOutline" />
+                app:tint="@color/paper_rule" />
 
             <TextView
                 android:id="@+id/textEmptyHint"
@@ -65,16 +81,24 @@
                 android:gravity="center"
                 android:text="@string/empty_hint"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/paper_ink_soft" />
 
         </LinearLayout>
     </FrameLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/paper_rule" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurface"
+        android:background="@color/paper_page"
+        app:itemActiveIndicatorStyle="@style/OpenDays.PaperNavIndicator"
+        app:itemIconTint="@color/nav_item_icon_color"
+        app:itemTextColor="@color/nav_item_color"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/menu_bottom" />
 

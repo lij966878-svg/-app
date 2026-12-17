@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 方向A：朱砂印章（只用于今天/主卡上的一个小方章） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#A0472A" />
+    <corners android:radius="3dp" />
+</shape>

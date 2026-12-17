@@ -45,7 +45,7 @@
 
     <!-- 卡片 / 空状态 -->
     <string name="day_count_today">今天</string>
-    <string name="empty_hint">还没有事件，点右下角 + 添加</string>
+    <string name="empty_hint">还没有事件，点右上角 + 添加</string>
     <string name="fab_add">新建事件</string>
     <string name="snackbar_moved_to_trash">已移到回收站</string>
     <string name="msg_feature_pending">该功能待实现</string>
@@ -96,5 +96,30 @@
     <string name="photo_viewer_title">查看照片</string>
     <string name="photo_meta_added">添加于 %1$s</string>
     <string name="photo_meta_size">%1$.1f MB</string>
+
+
+    <!-- 首页 方向A 纸本年历 -->
+    <string name="home_today_line_fmt">%1$d年%2$d月%3$d日 %4$s，农历%5$s</string>
+    <string name="home_today_footer_fmt">今天 %1$d月%2$d日 %3$s，农历%4$s</string>
+    <string name="home_next_festival_days_fmt">下一节日 %1$s 还有 %2$d 天</string>
+    <string name="home_next_festival_today_fmt">下一节日 %1$s 就是今天</string>
+    <string name="home_seal_today">今</string>
+    <string name="home_seal_upcoming">待</string>
+    <string name="home_seal_passed">过</string>
+    <string name="home_repeat_yearly_suffix">，每年重复</string>
+    <string name="event_prefix_upcoming">还有</string>
+    <string name="event_prefix_passed">已经</string>
+    <string name="event_today_label">就是今天</string>
+    <string name="main_new_event">新建</string>
+    <string name="day_unit">天</string>
+
+    <!-- 照片 方向C 相册抽屉 -->
+    <string name="photo_categories_subtitle">按分类整理，点开分类查看</string>
+    <string name="photo_category_view_hint">点击查看分类</string>
+    <string name="photo_category_count_short_fmt">%1$d 张</string>
+    <string name="photo_gallery_hint">长按照片可移到其它分类或删除；右上角一次最多添加 100 张。</string>
+    <string name="photo_add_symbol">+</string>
+    <string name="photo_category_cover_desc">%1$s，%2$d 张照片</string>
+    <string name="event_pinned_date_fmt">置顶，%1$s</string>
 
 </resources>

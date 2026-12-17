@@ -1,27 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    方向C 相册抽屉：分类内页。
+    蓝色顶栏（分类名 + 数量副标题），宫格直接铺开，页面底色冷白。
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
+    android:background="@color/photo_page"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/brand_coral">
+        android:background="@color/photo_blue"
+        app:elevation="0dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/brand_coral"
+            android:background="@color/photo_blue"
             app:navigationIcon="@drawable/ic_back_white"
+            app:subtitleTextColor="@android:color/white"
             app:title="@string/photo_title"
-            app:titleTextColor="#FFFFFFFF" />
+            app:titleTextAppearance="@style/OpenDays.PhotoToolbarTitle"
+            app:titleTextColor="@android:color/white" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <FrameLayout
@@ -35,7 +42,7 @@
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:padding="4dp"
-            android:scrollbars="vertical"
+            android:scrollbars="none"
             tools:listitem="@layout/item_photo" />
 
         <LinearLayout
@@ -55,15 +62,16 @@
                 android:layout_height="96dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_empty_state"
-                app:tint="?attr/colorOutline" />
+                app:tint="@color/photo_dashed" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="@string/photo_gallery_empty_title"
-                android:textAppearance="?attr/textAppearanceTitleMedium"
-                android:textColor="?attr/colorOnSurface" />
+                android:textColor="@color/photo_ink"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -71,8 +79,8 @@
                 android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:text="@string/photo_gallery_empty_hint"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/photo_muted"
+                android:textSize="14sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEmptyAdd"
@@ -96,13 +104,13 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_marginTop="72dp"
-            android:background="?attr/colorSurface"
+            android:background="@color/photo_card"
             android:paddingStart="14dp"
             android:paddingTop="8dp"
             android:paddingEnd="14dp"
             android:paddingBottom="8dp"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurface"
+            android:textColor="@color/photo_ink"
+            android:textSize="13sp"
             android:visibility="gone"
             tools:text="正在添加 12 张照片…"
             tools:ignore="RelativeOverlap" />

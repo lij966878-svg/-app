@@ -11,6 +11,7 @@ import com.opendays.core.DateHelper
 import com.opendays.core.DayTicker
 import com.opendays.core.EventSchedule
 import com.opendays.core.FormatHelper
+import com.opendays.core.HomeHero
 import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
 import com.opendays.data.EventRepository
@@ -32,6 +33,9 @@ import kotlin.math.abs
  * Adapter 用 sealed 分支决定 ViewType，DiffUtil 用 [HeaderTitle] / eventId 判等。
  */
 sealed interface ListRow {
+
+    /** 首页顶部撕页大卡（方向A）。 */
+    data class Hero(val hero: HomeHeroUi) : ListRow
 
     data class Header(val title: HeaderTitle) : ListRow
 
@@ -73,7 +77,35 @@ data class EventRow(
     /** 卡片头部文案：事件名 + 还有/已经/就是今天 */
     val headerText: String = "",
     /** 卡片底部日期文案：yyyy-MM-dd 星期X */
-    val dateText: String = ""
+    val dateText: String = "",
+    /** 方向A 纸本列表：序号（从 1 开始） */
+    val position: Int = 0,
+    /** 方向A 纸本列表：右侧「还有/已经」前缀 */
+    val countPrefix: String = ""
+)
+
+/**
+ * 首页顶部撕页大卡的展示数据（方向A）。文案在 ViewModel 组装，Adapter 只负责显示。
+ */
+data class HomeHeroUi(
+    val eventId: String,
+    val name: String,
+    val state: FormatHelper.State,
+    val days: Long,
+    val dateText: String,
+    val weekdayText: String,
+    /** 完整标题：距离平安夜 / 平安夜已经 / 平安夜就是今天 */
+    val headline: String,
+    /** 星期 + 重复说明，如「周四」「周四，每年重复」 */
+    val metaText: String,
+    /** 朱砂印章上的一个字：今 / 待 / 过 */
+    val sealText: String,
+    /** 撕页底部：今天 12月16日 周三，农历冬月初八 */
+    val todayFooter: String,
+    /** 下一个节日提示；没有则为空串 */
+    val nextFestivalText: String,
+    /** 是否是今天 */
+    val isToday: Boolean
 )
 
 /** 主列表页完整状态 */
@@ -81,6 +113,10 @@ data class MainUiState(
     val rows: List<ListRow> = emptyList(),
     val categories: List<CategoryChip> = listOf(CategoryChip(id = null, labelRes = R.string.chip_all)),
     val selectedCategoryId: String? = null,
+    /** 首页顶部撕页大卡；没有事件时为 null */
+    val hero: HomeHeroUi? = null,
+    /** 顶部「今天」行文案 */
+    val todayLine: String = "",
     /** 首帧 Flow 还没来之前为 false，避免空状态文案闪一下 */
     val loaded: Boolean = false
 ) {
@@ -156,21 +192,98 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val categories = buildCategories(events)
         val visible = if (categoryId == null) events else events.filter { it.categoryId == categoryId }
         val rows = visible.map { it.toRow(today) }.sortedWith(ROW_ORDER)
+            .mapIndexed { index, row -> row.copy(position = index + 1) }
 
         val pinned = rows.filter { it.entity.alwaysOnTop }
         val others = rows.filterNot { it.entity.alwaysOnTop }
+        val hero = buildHero(visible, today)
 
-        // 新界面（双列卡片）不显示分组头，置顶的排前面即可
+        // 新界面（纸本列表）不显示分组头，置顶的排前面即可
         val listRows: List<ListRow> = buildList {
+            if (hero != null) add(ListRow.Hero(hero))
             pinned.forEach { add(ListRow.Event(it)) }
             others.forEach { add(ListRow.Event(it)) }
         }
+
+        val todayLine = getApplication<Application>().getString(
+            R.string.home_today_line_fmt,
+            today.get(Calendar.YEAR),
+            today.get(Calendar.MONTH) + 1,
+            today.get(Calendar.DAY_OF_MONTH),
+            DateHelper.weekdayName(today),
+            com.opendays.core.LunarCalendar.from(today).shortText()
+        )
 
         return MainUiState(
             rows = listRows,
             categories = categories,
             selectedCategoryId = categoryId,
+            hero = hero,
+            todayLine = todayLine,
             loaded = true
+        )
+    }
+
+    /** 方向A 首页撕页大卡：取今天起最近的一件事 */
+    private fun buildHero(events: List<EventEntity>, today: Calendar): HomeHeroUi? {
+        val model = HomeHero.pick(events, today) { entity ->
+            EventSchedule.displayDue(
+                dueDate = entity.dueCalendar(),
+                type = entity.repeat,
+                interval = entity.interval,
+                lunar = entity.lunarCalendar,
+                today = today
+            )
+        } ?: return null
+
+        val headline = FormatHelper.headline(
+            title = model.name,
+            state = model.state,
+            includeDueDate = false,
+            isAnniversary = false
+        )
+        val dateText = DateHelper.format(model.dueDate, DateHelper.DateStyle.ISO_DASH)
+        val weekdayText = DateHelper.weekdayName(model.dueDate)
+        val app = getApplication<Application>()
+        val metaText = weekdayText + if (model.repeating) {
+            app.getString(R.string.home_repeat_yearly_suffix)
+        } else {
+            ""
+        }
+        val sealText = when (model.state) {
+            FormatHelper.State.TODAY -> app.getString(R.string.home_seal_today)
+            FormatHelper.State.UPCOMING -> app.getString(R.string.home_seal_upcoming)
+            FormatHelper.State.PASSED,
+            FormatHelper.State.ACCUMULATED -> app.getString(R.string.home_seal_passed)
+        }
+        val todayFooter = app.getString(
+            R.string.home_today_footer_fmt,
+            today.get(Calendar.MONTH) + 1,
+            today.get(Calendar.DAY_OF_MONTH),
+            DateHelper.weekdayName(today),
+            com.opendays.core.LunarCalendar.from(today).shortText()
+        )
+        val nextFestival = com.opendays.core.Holidays.upcoming(today).firstOrNull()?.let { occ ->
+            if (occ.daysUntil == 0L) {
+                app.getString(R.string.home_next_festival_today_fmt, occ.name)
+            } else {
+                app.getString(R.string.home_next_festival_days_fmt, occ.name, occ.daysUntil)
+            }
+        } ?: ""
+
+        return HomeHeroUi(
+            eventId = model.eventId,
+            name = model.name,
+            state = model.state,
+            days = model.days,
+            dateText = dateText,
+            weekdayText = weekdayText,
+            headline = headline,
+            metaText = metaText,
+            sealText = sealText,
+            todayFooter = todayFooter,
+            nextFestivalText = nextFestival,
+            isToday = model.state == FormatHelper.State.TODAY,
         )
     }
 
@@ -224,11 +337,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             today = today
         )
 
+        val app = getApplication<Application>()
         val suffix = when (state) {
-            FormatHelper.State.TODAY -> "就是今天"
-            FormatHelper.State.UPCOMING -> "还有"
+            FormatHelper.State.TODAY -> app.getString(R.string.event_today_label)
+            FormatHelper.State.UPCOMING -> app.getString(R.string.event_prefix_upcoming)
             FormatHelper.State.PASSED,
-            FormatHelper.State.ACCUMULATED -> "已经"
+            FormatHelper.State.ACCUMULATED -> app.getString(R.string.event_prefix_passed)
         }
 
         return EventRow(
@@ -259,7 +373,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             dayOffset = DateHelper.daysBetween(due, today),
             headerText = name + suffix,
             dateText = DateHelper.format(due, DateHelper.DateStyle.ISO_DASH) + " " +
-                    DateHelper.weekdayName(due)
+                    DateHelper.weekdayName(due),
+            countPrefix = suffix
         )
     }
 

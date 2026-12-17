@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 方向A 纸本年历：撕页齿孔虚线 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="line">
+    <stroke
+        android:width="1dp"
+        android:color="@color/paper_rule"
+        android:dashWidth="4dp"
+        android:dashGap="4dp" />
+</shape>

@@ -32,7 +32,7 @@
     <string name="action_undo">Undo</string>
 
     <string name="day_count_today">Today</string>
-    <string name="empty_hint">No events yet. Tap + at the bottom right to add one.</string>
+    <string name="empty_hint">No events yet. Tap + at the top right to add one.</string>
     <string name="fab_add">New event</string>
     <string name="snackbar_moved_to_trash">Moved to trash</string>
     <string name="msg_feature_pending">Not implemented yet</string>
@@ -81,5 +81,30 @@
     <string name="photo_delete_confirm">Delete this photo from the app? This cannot be undone.</string>
     <string name="photo_viewer_title">View photo</string>
     <string name="photo_meta_added">Added %1$s</string>
+
+
+    <!-- Home direction A -->
+    <string name="home_today_line_fmt">%1$d-%2$02d-%3$02d %4$s, lunar %5$s</string>
+    <string name="home_today_footer_fmt">Today %1$d/%2$d %3$s, lunar %4$s</string>
+    <string name="home_next_festival_days_fmt">Next festival %1$s in %2$d days</string>
+    <string name="home_next_festival_today_fmt">Next festival %1$s is today</string>
+    <string name="home_seal_today">T</string>
+    <string name="home_seal_upcoming">S</string>
+    <string name="home_seal_passed">P</string>
+    <string name="home_repeat_yearly_suffix">, repeats yearly</string>
+    <string name="event_prefix_upcoming">Left</string>
+    <string name="event_prefix_passed">Ago</string>
+    <string name="event_today_label">Today</string>
+    <string name="main_new_event">New</string>
+    <string name="day_unit">days</string>
+
+    <!-- Photos direction C -->
+    <string name="photo_categories_subtitle">Organized by category. Tap one to open.</string>
+    <string name="photo_category_view_hint">Tap to open</string>
+    <string name="photo_category_count_short_fmt">%1$d</string>
+    <string name="photo_gallery_hint">Long-press a photo to move or delete. Up to 100 at a time from the top right.</string>
+    <string name="photo_add_symbol">+</string>
+    <string name="photo_category_cover_desc">%1$s, %2$d photos</string>
+    <string name="event_pinned_date_fmt">Pinned, %1$s</string>
 
 </resources>
