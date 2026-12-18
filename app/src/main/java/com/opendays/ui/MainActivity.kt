@@ -1,97 +1,128 @@
 package com.opendays.ui
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
 import android.view.MotionEvent
-import android.view.View
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.opendays.R
-import com.opendays.data.EventEntity
 import com.opendays.databinding.ActivityMainBinding
+import com.opendays.reminder.ReminderScheduler
 import com.opendays.update.UpdateCheck
 import com.opendays.update.UpdateManager
-import com.opendays.reminder.ReminderScheduler
 import com.opendays.widget.CountdownWidget
 import kotlinx.coroutines.launch
 
+/**
+ * 主容器：底部导航 5 个页面（倒数日 / 日历 / 节日 / 照片 / 更多）都在本 Activity 内切换，
+ * 只替换 pageContainer 里的 Fragment，不再新开 Activity。
+ */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private val viewModel: MainViewModel by viewModels()
+    private var currentTabId: Int = R.id.nav_events
+    private var suppressTabListener = false
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { /* 用户选择即可，提醒仍可在系统设置中开启 */ }
-
-    private val adapter = EventAdapter(
-        onEventClick = { entity -> openEdit(entity.eventId) },
-        onHeroClick = { eventId -> openEdit(eventId) },
-        onEventLongClick = { entity -> showRowActions(entity) },
-        onTogglePin = { entity -> viewModel.setOnTop(entity.eventId, !entity.alwaysOnTop) }
-    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = getString(R.string.main_title)
-
-        // Android 15 (targetSdk 35) 强制 edge-to-edge：给顶栏和底栏补上系统栏 insets，
-        // 否则标题会和状态栏时间/挖孔胶囊重叠。
-        binding.appBar.applyTopInset()
         binding.bottomNav.applyBottomInset()
         applySystemBarIcons(whiteOnTopBar = true)
 
-        // 原版双列卡片网格；首页顶部撕页大卡占满整行
-        val grid = GridLayoutManager(this, 2)
-        grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int): Int = adapter.spanSizeOf(position)
-        }
-        binding.recyclerEvents.layoutManager = grid
-        binding.recyclerEvents.adapter = adapter
-
         binding.bottomNav.setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.nav_events -> true
-                R.id.nav_calendar -> {
-                    startActivity(CalendarActivity.intent(this)); true
-                }
-                R.id.nav_festival -> {
-                    startActivity(FestivalActivity.intent(this)); true
-                }
-                R.id.nav_photo -> {
-                    startActivity(PhotoCategoriesActivity.intent(this)); true
-                }
-                R.id.nav_more -> {
-                    showMoreMenu(); true
-                }
-                else -> false
+            if (suppressTabListener) {
+                true
+            } else {
+                selectTab(item.itemId)
+                true
             }
         }
-        binding.bottomNav.selectedItemId = R.id.nav_events
 
-        setupSwipeToTrash()
-        observeState()
+        currentTabId = savedInstanceState?.getInt(KEY_TAB, R.id.nav_events) ?: R.id.nav_events
+        val restored = supportFragmentManager.fragments.isNotEmpty()
+        suppressTabListener = true
+        binding.bottomNav.selectedItemId = currentTabId
+        suppressTabListener = false
+        if (!restored) {
+            showTab(currentTabId)
+        }
+
+        // 在其它 tab 按返回键时先回到「倒数日」，再按一次才退出
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (currentTabId != R.id.nav_events) {
+                    selectTab(R.id.nav_events)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+
         autoCheckUpdateIfDue()
         requestNotificationPermissionIfNeeded()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_TAB, currentTabId)
+    }
+
+    /** 供 Fragment（例如首页菜单里的「日历」）切页用 */
+    fun selectTab(itemId: Int) {
+        if (binding.bottomNav.selectedItemId != itemId) {
+            binding.bottomNav.selectedItemId = itemId
+        } else {
+            showTab(itemId)
+        }
+    }
+
+    private fun showTab(itemId: Int) {
+        val tag = tagFor(itemId) ?: return
+        currentTabId = itemId
+
+        val fm = supportFragmentManager
+        val tx = fm.beginTransaction()
+        val target = fm.findFragmentByTag(tag) ?: createFragment(tag)
+        if (fm.findFragmentByTag(tag) == null) {
+            tx.add(R.id.pageContainer, target, tag)
+        }
+        // 其余已存在的页面先藏起来
+        fm.fragments.forEach { f ->
+            if (f !== target && !f.isHidden) tx.hide(f)
+        }
+        if (target.isHidden) tx.show(target)
+        tx.commitNowAllowingStateLoss()
+    }
+
+    private fun createFragment(tag: String): Fragment = when (tag) {
+        TAG_EVENTS -> EventsFragment()
+        TAG_CALENDAR -> CalendarFragment()
+        TAG_FESTIVAL -> FestivalFragment()
+        TAG_PHOTO -> PhotoCategoriesFragment()
+        else -> MoreFragment()
+    }
+
+    private fun tagFor(itemId: Int): String? = when (itemId) {
+        R.id.nav_events -> TAG_EVENTS
+        R.id.nav_calendar -> TAG_CALENDAR
+        R.id.nav_festival -> TAG_FESTIVAL
+        R.id.nav_photo -> TAG_PHOTO
+        R.id.nav_more -> TAG_MORE
+        else -> null
     }
 
     /** Android 13+ 发通知需要运行时权限；首次启动时请求一次，否则到期提醒不会显示 */
@@ -112,6 +143,8 @@ class MainActivity : AppCompatActivity() {
         ReminderScheduler.rescheduleAll(this)
         CountdownWidget.refreshAll(this)
     }
+
+    private var checkingUpdate = false
 
     private fun autoCheckUpdateIfDue() {
         if (!UpdateManager.shouldAutoCheck(this)) return
@@ -136,158 +169,43 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private var checkingUpdate = false
-
-    private fun observeState() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect { state ->
-                    adapter.submitList(state.rows)
-                    val empty = state.isEmpty
-                    binding.emptyState.visibility = if (empty) View.VISIBLE else View.GONE
-                    binding.recyclerEvents.visibility = if (empty) View.GONE else View.VISIBLE
-                }
-            }
-        }
-    }
-
-    private fun setupSwipeToTrash() {
-        val callback = object : ItemTouchHelper.SimpleCallback(
-            0,
-            ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
-        ) {
-            override fun onMove(
-                recyclerView: RecyclerView,
-                viewHolder: RecyclerView.ViewHolder,
-                target: RecyclerView.ViewHolder
-            ): Boolean = false
-
-            override fun getMovementFlags(
-                recyclerView: RecyclerView,
-                viewHolder: RecyclerView.ViewHolder
-            ): Int {
-                val item = adapter.currentList.getOrNull(viewHolder.bindingAdapterPosition)
-                return if (item is ListRow.Event) {
-                    makeMovementFlags(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT)
-                } else {
-                    0
-                }
-            }
-
-            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-                val position = viewHolder.bindingAdapterPosition
-                val row = adapter.currentList.getOrNull(position) as? ListRow.Event ?: run {
-                    adapter.notifyItemChanged(position)
-                    return
-                }
-                moveToTrashWithUndo(row.row.entity.eventId)
-            }
-        }
-        ItemTouchHelper(callback).attachToRecyclerView(binding.recyclerEvents)
-    }
-
-    private fun moveToTrashWithUndo(eventId: String) {
-        viewModel.moveToTrash(eventId)
-        Snackbar.make(binding.root, R.string.snackbar_moved_to_trash, Snackbar.LENGTH_LONG)
-            .setAction(R.string.action_undo) { viewModel.undoMoveToTrash(eventId) }
-            .show()
-    }
-
-    private fun showRowActions(entity: EventEntity) {
-        val pinned = entity.alwaysOnTop
-        val items = arrayOf(
-            getString(if (pinned) R.string.action_unpin else R.string.action_pin),
-            getString(R.string.action_edit),
-            getString(R.string.action_move_to_trash)
-        )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(entity.name)
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> viewModel.setOnTop(entity.eventId, !pinned)
-                    1 -> openEdit(entity.eventId)
-                    2 -> moveToTrashWithUndo(entity.eventId)
-                }
-            }
-            .show()
-    }
-
-    private fun showMoreMenu() {
-        val items = arrayOf(
-            getString(R.string.menu_trash),
-            getString(R.string.menu_import_export),
-            getString(R.string.menu_check_update),
-            getString(R.string.menu_settings)
-        )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.main_title)
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> startActivity(Intent(this, TrashActivity::class.java))
-                    1 -> ImportExportSheet().show(supportFragmentManager, ImportExportSheet.TAG)
-                    2 -> UpdateSheet.newInstance(manual = true)
-                        .show(supportFragmentManager, UpdateSheet.TAG)
-                    3 -> startActivity(Intent(this, SettingsActivity::class.java))
-                }
-            }
-            .show()
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.menu_main, menu)
-        return true
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        R.id.action_add -> {
-            openEdit(null); true
-        }
-        R.id.action_calendar -> {
-            startActivity(CalendarActivity.intent(this)); true
-        }
-        R.id.action_settings -> {
-            startActivity(Intent(this, SettingsActivity::class.java)); true
-        }
-        R.id.action_trash -> {
-            startActivity(Intent(this, TrashActivity::class.java)); true
-        }
-        R.id.action_import_export -> {
-            ImportExportSheet().show(supportFragmentManager, ImportExportSheet.TAG); true
-        }
-        else -> super.onOptionsItemSelected(item)
-    }
-
-    private fun openEdit(eventId: String?) {
-        startActivity(EditActivity.intent(this, eventId))
-    }
-
-    private companion object {
-        const val KEY_NOTIFICATION_ASKED = "notification_asked"
-    }
-
     // ---------------------------------------------------------------
-    // 主界面下滑添加日子
+    // 倒数日页「从顶部下滑新建事件」
     // ---------------------------------------------------------------
 
     private var swipeStartY = 0f
     private var swipeHandled = false
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                swipeStartY = ev.rawY
-                swipeHandled = false
-            }
-            MotionEvent.ACTION_MOVE -> {
-                if (!swipeHandled && ev.rawY - swipeStartY > 120f &&
-                    !binding.recyclerEvents.canScrollVertically(-1)
-                ) {
-                    swipeHandled = true
-                    openEdit(null)
+        if (currentTabId == R.id.nav_events) {
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    swipeStartY = ev.rawY
+                    swipeHandled = false
                 }
+                MotionEvent.ACTION_MOVE -> {
+                    val fragment = supportFragmentManager.findFragmentByTag(TAG_EVENTS) as? EventsFragment
+                    if (!swipeHandled && ev.rawY - swipeStartY > 120f &&
+                        fragment?.canPullDownToAdd() == true
+                    ) {
+                        swipeHandled = true
+                        startActivity(EditActivity.intent(this, null))
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> swipeHandled = false
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> swipeHandled = false
         }
         return super.dispatchTouchEvent(ev)
+    }
+
+    private companion object {
+        const val KEY_NOTIFICATION_ASKED = "notification_asked"
+        const val KEY_TAB = "current_tab"
+
+        const val TAG_EVENTS = "tab_events"
+        const val TAG_CALENDAR = "tab_calendar"
+        const val TAG_FESTIVAL = "tab_festival"
+        const val TAG_PHOTO = "tab_photo"
+        const val TAG_MORE = "tab_more"
     }
 }

@@ -1,59 +1,68 @@
 package com.opendays.ui
 
-import android.content.Intent
 import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.opendays.R
-import com.opendays.core.Holidays
 import com.opendays.databinding.ActivityCalendarBinding
 import kotlinx.coroutines.launch
 
 /**
- * 新版日历页：木纹背景 + 白色圆角面板 + 7 列月历块（上月 / 本月 / 下月）。
+ * 日历页（底部导航内的页面，不再单独开 Activity）。
  *
- * 顶部有：返回、标题「倒数日 · 日历」、右上角设置（管理日历事件）；
- * 筛选行：来源（首页事件）、目标日、里程碑、重复；
- * 格子内展示：公历日、农历、周六/周日、阳历/阴历节日、我的事件胶囊。
+ * 复用原有 activity_calendar 布局与 CalendarViewModel/CalendarMonthAdapter；
+ * 顶栏去掉返回箭头（在底部导航里直接切换），其余行为与原 CalendarActivity 一致。
  */
-class CalendarActivity : AppCompatActivity() {
+class CalendarFragment : Fragment() {
 
-    private lateinit var binding: ActivityCalendarBinding
-    private val viewModel: CalendarViewModel by viewModels()
+    private var _binding: ActivityCalendarBinding? = null
+    private val binding get() = _binding!!
 
+    private lateinit var viewModel: CalendarViewModel
     private val monthAdapter = CalendarMonthAdapter { cell -> showDayDetail(cell) }
     private var scrolledToCurrent = false
 
     private val settingsLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
-        // 从管理页返回后刷新筛选与显示
         refreshFilterUi()
         viewModel.refresh()
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityCalendarBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = ActivityCalendarBinding.inflate(inflater, container, false)
+        return binding.root
+    }
 
-        // Android 15 edge-to-edge：给页面内容补上状态栏/导航栏 inset
-        binding.content.applyVerticalInsets()
-        applySystemBarIcons(whiteOnTopBar = true)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        viewModel = ViewModelProvider(this)[CalendarViewModel::class.java]
 
-        binding.listMonths.layoutManager = LinearLayoutManager(this)
+        // 状态栏顶部 inset；底部由 MainActivity 的底部导航负责，不再补底部 inset
+        binding.content.applyTopInset()
+        // 底部导航直接切页，不需要返回箭头（保留占位，标题仍居中）
+        binding.btnBack.visibility = View.INVISIBLE
+        binding.btnBack.setOnClickListener(null)
+
+        binding.listMonths.layoutManager = LinearLayoutManager(requireContext())
         binding.listMonths.adapter = monthAdapter
         binding.listMonths.itemAnimator = null
 
-        binding.btnBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.btnCalendarSettings.setOnClickListener {
-            settingsLauncher.launch(CalendarSettingsActivity.intent(this))
+            settingsLauncher.launch(CalendarSettingsActivity.intent(requireContext()))
         }
         binding.btnToday.setOnClickListener {
             viewModel.goToToday()
@@ -62,17 +71,17 @@ class CalendarActivity : AppCompatActivity() {
 
         binding.rowSource.setOnClickListener { showSourcePicker() }
         binding.rowFilterTarget.setOnClickListener {
-            CalendarPrefs.setFilterTarget(this, !CalendarPrefs.filterTarget(this))
+            CalendarPrefs.setFilterTarget(requireContext(), !CalendarPrefs.filterTarget(requireContext()))
             refreshFilterUi()
             viewModel.refresh()
         }
         binding.rowFilterMilestone.setOnClickListener {
-            CalendarPrefs.setFilterMilestone(this, !CalendarPrefs.filterMilestone(this))
+            CalendarPrefs.setFilterMilestone(requireContext(), !CalendarPrefs.filterMilestone(requireContext()))
             refreshFilterUi()
             viewModel.refresh()
         }
         binding.rowFilterRepeat.setOnClickListener {
-            CalendarPrefs.setFilterRepeat(this, !CalendarPrefs.filterRepeat(this))
+            CalendarPrefs.setFilterRepeat(requireContext(), !CalendarPrefs.filterRepeat(requireContext()))
             refreshFilterUi()
             viewModel.refresh()
         }
@@ -82,13 +91,20 @@ class CalendarActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (_binding == null) return
         refreshFilterUi()
         viewModel.refresh()
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        binding.listMonths.adapter = null
+        _binding = null
+    }
+
     private fun observe() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
                     if (!state.loaded) return@collect
                     monthAdapter.submitList(state.months)
@@ -111,17 +127,18 @@ class CalendarActivity : AppCompatActivity() {
     }
 
     private fun refreshFilterUi() {
+        val ctx = requireContext()
         binding.ivFilterTarget.setImageResource(
-            if (CalendarPrefs.filterTarget(this)) R.drawable.ic_check_on else R.drawable.ic_check_off
+            if (CalendarPrefs.filterTarget(ctx)) R.drawable.ic_check_on else R.drawable.ic_check_off
         )
         binding.ivFilterMilestone.setImageResource(
-            if (CalendarPrefs.filterMilestone(this)) R.drawable.ic_check_on else R.drawable.ic_check_off
+            if (CalendarPrefs.filterMilestone(ctx)) R.drawable.ic_check_on else R.drawable.ic_check_off
         )
         binding.ivFilterRepeat.setImageResource(
-            if (CalendarPrefs.filterRepeat(this)) R.drawable.ic_check_on else R.drawable.ic_check_off
+            if (CalendarPrefs.filterRepeat(ctx)) R.drawable.ic_check_on else R.drawable.ic_check_off
         )
         binding.tvSource.text = getString(
-            when (CalendarPrefs.source(this)) {
+            when (CalendarPrefs.source(ctx)) {
                 CalendarSource.HOME -> R.string.calendar_source_home
                 CalendarSource.PINNED -> R.string.calendar_source_pinned
             }
@@ -129,17 +146,18 @@ class CalendarActivity : AppCompatActivity() {
     }
 
     private fun showSourcePicker() {
-        val current = CalendarPrefs.source(this)
+        val ctx = requireContext()
+        val current = CalendarPrefs.source(ctx)
         val labels = arrayOf(
             getString(R.string.calendar_source_home),
             getString(R.string.calendar_source_pinned)
         )
         val index = if (current == CalendarSource.HOME) 0 else 1
-        MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.calendar_source_home)
             .setSingleChoiceItems(labels, index) { dialog, which ->
                 CalendarPrefs.setSource(
-                    this,
+                    ctx,
                     if (which == 0) CalendarSource.HOME else CalendarSource.PINNED
                 )
                 refreshFilterUi()
@@ -151,7 +169,7 @@ class CalendarActivity : AppCompatActivity() {
     }
 
     private fun showDayDetail(cell: CalendarViewModel.CellUi) {
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             val detail = viewModel.dayDetail(cell.year, cell.month, cell.day)
             val message = buildString {
                 append(detail.dateLabel).append("\n")
@@ -169,7 +187,8 @@ class CalendarActivity : AppCompatActivity() {
                     append(getString(R.string.calendar_day_dialog_events, detail.events.joinToString("、")))
                 }
             }
-            MaterialAlertDialogBuilder(this@CalendarActivity)
+            val ctx = requireContext()
+            MaterialAlertDialogBuilder(ctx)
                 .setTitle("${cell.month}月${cell.day}日")
                 .setMessage(message)
                 .setNegativeButton(R.string.action_cancel, null)
@@ -179,11 +198,6 @@ class CalendarActivity : AppCompatActivity() {
     }
 
     private fun openEdit(eventId: String?) {
-        startActivity(EditActivity.intent(this, eventId))
-    }
-
-    companion object {
-        fun intent(context: android.content.Context): Intent =
-            Intent(context, CalendarActivity::class.java)
+        startActivity(EditActivity.intent(requireContext(), eventId))
     }
 }

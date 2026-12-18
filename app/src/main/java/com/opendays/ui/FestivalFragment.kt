@@ -1,12 +1,13 @@
 package com.opendays.ui
 
-import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
@@ -29,16 +30,15 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * 节日推荐页：按距离今天由近到远列出即将到来的节日。
+ * 节日推荐页（底部导航内的页面，不再单独开 Activity）。
  *
- *  - 点击未加入的节日：一键添加为每年重复的事件；
- *  - 已经在倒数日/日历里存在的同名节日显示「已加入」，不会重复添加；
- *  - 页面打开期间跨过零点，剩余天数自动刷新。
+ * 复用原有 activity_festival 布局与节日添加逻辑；顶栏去掉返回箭头。
  */
-class FestivalActivity : AppCompatActivity() {
+class FestivalFragment : Fragment() {
 
-    private lateinit var binding: ActivityFestivalBinding
-    private val repository by lazy { (application as App).repository }
+    private var _binding: ActivityFestivalBinding? = null
+    private val binding get() = _binding!!
+    private val repository by lazy { (requireContext().applicationContext as App).repository }
 
     data class Row(
         val occurrence: Holidays.Occurrence,
@@ -47,51 +47,60 @@ class FestivalActivity : AppCompatActivity() {
 
     private val adapter = FestivalAdapter { item -> addFestivalEvent(item) }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityFestivalBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = ActivityFestivalBinding.inflate(inflater, container, false)
+        return binding.root
+    }
 
-        setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = getString(R.string.festival_title)
-        binding.toolbar.setNavigationOnClickListener {
-            onBackPressedDispatcher.onBackPressed()
-        }
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
 
-        // 顶栏避开状态栏/系统胶囊，列表底部避开导航栏
         binding.appBar.applyTopInset()
-        binding.listFestivals.applyBottomInset()
-        applySystemBarIcons(whiteOnTopBar = true)
+        // 在底部导航里切换，不需要返回箭头
+        binding.toolbar.navigationIcon = null
+        binding.toolbar.setNavigationOnClickListener(null)
 
-        binding.listFestivals.layoutManager = LinearLayoutManager(this)
+        binding.listFestivals.layoutManager = LinearLayoutManager(requireContext())
         binding.listFestivals.adapter = adapter
 
         observe()
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        binding.listFestivals.adapter = null
+        _binding = null
+    }
+
     private fun observe() {
-        lifecycleScope.launch {
-            combine(
-                repository.observeActive(),
-                DayTicker.todayStarts()
-            ) { events, dayStartMillis ->
-                val today = DayTicker.toCalendar(dayStartMillis)
-                Holidays.upcoming(today).take(30).map { occurrence ->
-                    val added = events.any { e ->
-                        FestivalMatcher.isSameFestival(
-                            existingName = e.name,
-                            existingLunar = e.lunarCalendar,
-                            existingDueDate = e.dueCalendar(),
-                            existingRepeatType = e.repeatType,
-                            festivalName = occurrence.name,
-                            festivalLunar = occurrence.lunar,
-                            festivalDate = occurrence.date
-                        )
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    repository.observeActive(),
+                    DayTicker.todayStarts()
+                ) { events, dayStartMillis ->
+                    val today = DayTicker.toCalendar(dayStartMillis)
+                    Holidays.upcoming(today).take(30).map { occurrence ->
+                        val added = events.any { e ->
+                            FestivalMatcher.isSameFestival(
+                                existingName = e.name,
+                                existingLunar = e.lunarCalendar,
+                                existingDueDate = e.dueCalendar(),
+                                existingRepeatType = e.repeatType,
+                                festivalName = occurrence.name,
+                                festivalLunar = occurrence.lunar,
+                                festivalDate = occurrence.date
+                            )
+                        }
+                        Row(occurrence = occurrence, added = added)
                     }
-                    Row(occurrence = occurrence, added = added)
+                }.collect { rows ->
+                    adapter.submitList(rows)
                 }
-            }.collect { rows ->
-                adapter.submitList(rows)
             }
         }
     }
@@ -106,7 +115,7 @@ class FestivalActivity : AppCompatActivity() {
             return
         }
         val item = row.occurrence
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             val due = item.date.timeInMillis
 
             // 再查一次当前数据，避免连续点击/页面数据未刷新时重复写入
@@ -211,9 +220,5 @@ class FestivalActivity : AppCompatActivity() {
             override fun areContentsTheSame(oldItem: Row, newItem: Row): Boolean =
                 oldItem == newItem
         }
-    }
-
-    companion object {
-        fun intent(context: Context): Intent = Intent(context, FestivalActivity::class.java)
     }
 }

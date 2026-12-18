@@ -1,15 +1,16 @@
 """
-生成启动图标 —— 柔和圆角日历页（更润滑、不板正的版本）。
+生成启动图标 —— 保留「5月 + 21」日历页形式，但更圆润、松弛。
 
 设计：
-  · 蓝色斜向渐变背景 + 两团柔和光斑
-  · 一张大圆角白色日历页（带柔和投影），顶部两颗圆润的装订扣
-  · 页面中央大号数字「7」+ 小号「天」，不画网格线、不切直角
+  · 蓝色渐变背景 + 左上柔光、右下深色过渡
+  · 一张大圆角白色日历页（微微倾斜 -4°，带柔和投影）
+  · 顶部悬浮的蓝色圆角标签写「5月」
+  · 页面中央大号数字「21」，不再画网格线、不再切直角
 
 输出：
   1. mipmap-{mdpi..xxxhdpi}/ic_launcher*.png   （API 23-25 回退）
   2. drawable/ic_launcher_foreground.png / ic_launcher_monochrome.png （自适应图标前景）
-  3. docs/icon-preview/icon-512.png / icon-512-round.png 预览
+  3. docs/icon-preview/icon-512.png / icon-512-round.png / icon-preview-adaptive.png 预览
 
 用法：python tools/make_icons.py
 """
@@ -20,20 +21,21 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, 'app', 'src', 'main', 'res')
 
 # 背景：柔和的蓝（左上浅、右下深）
-BG_TOP = (92, 168, 247)
-BG_BOTTOM = (38, 101, 212)
+BG_TOP = (95, 169, 248)
+BG_BOTTOM = (36, 100, 214)
 BG_GLOW = (255, 255, 255)
-BG_DEEP = (22, 74, 176)
+BG_DEEP = (20, 70, 168)
 
 CARD_TOP = (255, 255, 255)
-CARD_BOTTOM = (240, 247, 255)
-CARD_SHADOW = (16, 52, 118)
-INK = (27, 41, 64)
-INK_SOFT = (96, 112, 136)
-PIN = (48, 125, 230)
-PIN_HIGHLIGHT = (255, 255, 255)
+CARD_BOTTOM = (238, 246, 255)
+CARD_SHADOW = (14, 48, 112)
+BAND_TOP = (76, 151, 245)
+BAND_BOTTOM = (44, 116, 222)
+INK = (30, 48, 80)
+INK_SOFT = (104, 120, 146)
 
 SS = 4
+TILT = -4.0
 
 DENSITIES = {
     'mipmap-mdpi': 48,
@@ -66,7 +68,7 @@ def find_font(size, chinese=False):
     for c in candidates:
         if os.path.exists(c):
             try:
-                return ImageFont.truetype(c, size)
+                return ImageFont.truetype(c, max(1, int(size)))
             except Exception:
                 pass
     return ImageFont.load_default()
@@ -101,96 +103,106 @@ def gradient_card(layer_size, box, radius, top, bottom):
 
 
 def draw_card(layer, S, k, mono=False):
-    """在 layer 上画 108 视口的圆角日历页；k 为 1 视口单位对应的像素数。"""
+    """在 layer 上画 108 视口的圆角日历页；k 为 1 视口单位对应的像素数。
+
+    卡片坐标围绕画布中心 (54,54) 设计，旋转后仍在中心。
+    """
     def X(v):
         return (v - 54) * k + S / 2
 
     def Y(v):
         return (v - 54) * k + S / 2
 
-    card_l, card_r, card_t, card_b = 27, 81, 26, 83
-    radius = 17
+    # 卡片：宽 44、高 51，圆角 16（约 1/3 宽度，圆润）
+    card_l, card_r, card_t, card_b = 32.0, 76.0, 28.5, 79.5
+    radius = 16.0
     box = [X(card_l), Y(card_t), X(card_r), Y(card_b)]
     rad = radius * k
 
-    pin_centers = (44.5, 63.5)
-    pin_w = 5.4
-    pin_top, pin_bottom = 22.5, 32.0
+    # 顶部「5月」胶囊标签：比卡片窄一圈，浮在卡片上方
+    band_l, band_r, band_t, band_b = 36.5, 71.5, 32.0, 46.5
+    band_box = [X(band_l), Y(band_t), X(band_r), Y(band_b)]
+    band_rad = (band_b - band_t) / 2 * k
+
+    # 数字「21」
+    num_font = find_font(27.5 * k, chinese=False)
+    num_text = "21"
+    num_bbox = None if mono else ImageDraw.Draw(layer).textbbox((0, 0), num_text, font=num_font)
+    num_cy = (band_b + card_b) / 2 + 2.0
+    cn_font = find_font(10.5 * k, chinese=True)
+    band_text = "5月"
 
     if mono:
         d = ImageDraw.Draw(layer)
-        # 剪影：卡片 + 装订扣不透明，数字/「天」挖空
+        # 剪影：卡片 + 标签 + 数字全部占位；「5月」「21」用透明挖空
         d.rounded_rectangle(box, radius=int(rad), fill=(0, 0, 0, 255))
-        for cx in pin_centers:
-            d.rounded_rectangle(
-                [X(cx - pin_w / 2), Y(pin_top), X(cx + pin_w / 2), Y(pin_bottom)],
-                radius=int(pin_w / 2 * k), fill=(0, 0, 0, 255)
-            )
-        draw_number_group(d, X, Y, k, fill=(0, 0, 0, 0))
+        d.rounded_rectangle(band_box, radius=int(band_rad), fill=(0, 0, 0, 255))
+        # 挖空标签文字
+        b = d.textbbox((0, 0), band_text, font=cn_font)
+        tw, th = b[2] - b[0], b[3] - b[1]
+        d.text(
+            (X((band_l + band_r) / 2) - tw / 2 - b[0],
+             Y((band_t + band_b) / 2) - th / 2 - b[1]),
+            band_text, font=cn_font, fill=(0, 0, 0, 0)
+        )
+        # 挖空数字
+        b = d.textbbox((0, 0), num_text, font=num_font)
+        tw, th = b[2] - b[0], b[3] - b[1]
+        d.text(
+            (X(54) - tw / 2 - b[0], Y(num_cy) - th / 2 - b[1]),
+            num_text, font=num_font, fill=(0, 0, 0, 0)
+        )
         return
 
     # 柔和投影
     shadow = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     ImageDraw.Draw(shadow).rounded_rectangle(
-        [box[0], box[1] + 2.6 * k, box[2], box[3] + 2.6 * k],
-        radius=int(rad), fill=CARD_SHADOW + (96,)
+        [box[0], box[1] + 2.8 * k, box[2], box[3] + 2.8 * k],
+        radius=int(rad), fill=CARD_SHADOW + (92,)
     )
-    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=2.4 * k))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=2.6 * k))
     layer.alpha_composite(shadow)
 
     # 白色圆角卡片（竖向柔和渐变）
     layer.alpha_composite(gradient_card(S, box, rad, CARD_TOP, CARD_BOTTOM))
 
+    # 胶囊标签「5月」：蓝渐变 + 柔和阴影
+    band_shadow = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(band_shadow).rounded_rectangle(
+        [band_box[0], band_box[1] + 1.4 * k, band_box[2], band_box[3] + 1.4 * k],
+        radius=int(band_rad), fill=(20, 64, 150, 70)
+    )
+    band_shadow = band_shadow.filter(ImageFilter.GaussianBlur(radius=1.4 * k))
+    layer.alpha_composite(band_shadow)
+    layer.alpha_composite(gradient_card(S, band_box, band_rad, BAND_TOP, BAND_BOTTOM))
+
     d = ImageDraw.Draw(layer)
-    # 顶部两颗圆润装订扣（跨在卡片上沿）
-    for cx in pin_centers:
-        d.rounded_rectangle(
-            [X(cx - pin_w / 2), Y(pin_top), X(cx + pin_w / 2), Y(pin_bottom)],
-            radius=int(pin_w / 2 * k), fill=PIN + (255,)
-        )
-        # 左上一点柔和高光
-        d.rounded_rectangle(
-            [X(cx - pin_w / 2 + 0.9), Y(pin_top + 1.0), X(cx - 0.2), Y(pin_bottom - 4.2)],
-            radius=int(1.1 * k), fill=PIN_HIGHLIGHT + (62,)
-        )
-
-    # 大号日期数字 + 小号「天」
-    draw_number_group(d, X, Y, k, fill=INK)
-
-
-def draw_number_group(d, X, Y, k, fill):
-    """数字「7」+ 小号「天」，整体在卡片内居中偏下，底部对齐。"""
-    num_font = find_font(max(1, int(40 * k)), chinese=False)
-    cn_font = find_font(max(1, int(16 * k)), chinese=True)
-    num_text, cn_text = "7", "天"
-
-    if fill == (0, 0, 0, 0):
-        # 单色图标：挖空数字，用 alpha=0 直接覆盖
-        num_fill = (0, 0, 0, 0)
-        cn_fill = (0, 0, 0, 0)
-    else:
-        num_fill = fill
-        cn_fill = INK_SOFT
-
-    bbox_n = d.textbbox((0, 0), num_text, font=num_font)
-    bbox_c = d.textbbox((0, 0), cn_text, font=cn_font)
-    w_n = bbox_n[2] - bbox_n[0]
-    w_c = bbox_c[2] - bbox_c[0]
-    gap = 2.4 * k
-    total = w_n + gap + w_c
-    x0 = X(53.5) - total / 2
-    baseline_bottom = Y(67.5)
-
-    d.text((x0 - bbox_n[0], baseline_bottom - bbox_n[3]), num_text, font=num_font, fill=num_fill)
+    # 「5月」白字居中
+    b = d.textbbox((0, 0), band_text, font=cn_font)
+    tw, th = b[2] - b[0], b[3] - b[1]
     d.text(
-        (x0 + w_n + gap - bbox_c[0], baseline_bottom - bbox_c[3] - 1.0 * k),
-        cn_text, font=cn_font, fill=cn_fill
+        (X((band_l + band_r) / 2) - tw / 2 - b[0],
+         Y((band_t + band_b) / 2) - th / 2 - b[1]),
+        band_text, font=cn_font, fill=(255, 255, 255, 255)
+    )
+
+    # 大数字「21」居中（略偏下，给标签留呼吸）
+    if num_bbox is not None:
+        tw, th = num_bbox[2] - num_bbox[0], num_bbox[3] - num_bbox[1]
+        d.text(
+            (X(54) - tw / 2 - num_bbox[0], Y(num_cy) - th / 2 - num_bbox[1]),
+            num_text, font=num_font, fill=INK + (255,)
+        )
+
+    # 底部一条很淡的圆弧高光，软化卡片下沿
+    d.arc(
+        [X(card_l + 8), Y(card_b - 16), X(card_r - 8), Y(card_b + 2)],
+        start=18, end=162, fill=(255, 255, 255, 90), width=max(1, int(k * 1.6))
     )
 
 
 def paint_background(S):
     img = vertical_gradient(S, BG_TOP, BG_BOTTOM)
-    # 左上柔光 + 右下深色，让背景有体积感
     soft_circle(img, S * 0.16, S * 0.12, S * 0.60, BG_GLOW, 62)
     soft_circle(img, S * 0.90, S * 0.95, S * 0.62, BG_DEEP, 72)
     return img
@@ -208,15 +220,18 @@ def circle_mask(S):
     return mask
 
 
+def rotate_layer(layer, S):
+    return layer.rotate(TILT, resample=Image.BICUBIC, center=(S / 2, S / 2))
+
+
 def draw_full_icon(size, shape='squircle'):
     """API 23-25 回退图标：带背景的完整圆角/圆形图标（内容放大一点）。"""
     S = size * SS
     bg = paint_background(S)
     card_layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    k = (S / 108.0) * 1.22
-    # 先把柔光画到背景后的透明层里（保持整体层次）
+    k = (S / 108.0) * 1.18
     draw_card(card_layer, S, k)
-    # 将柔光与卡片合成（卡片在光斑之上）
+    card_layer = rotate_layer(card_layer, S)
     bg.alpha_composite(card_layer)
     mask = squircle_mask(S) if shape == 'squircle' else circle_mask(S)
     out = Image.new('RGBA', (S, S), (0, 0, 0, 0))
@@ -225,18 +240,24 @@ def draw_full_icon(size, shape='squircle'):
 
 
 def make_foreground(S=432):
-    """自适应图标前景：透明画布，卡片在 66dp 安全区内，柔光斑延伸在外圈。"""
+    """自适应图标前景：透明画布；卡片在 66dp 安全区内，柔光延伸在外圈。"""
     layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     soft_circle(layer, S * 0.16, S * 0.12, S * 0.60, BG_GLOW, 58)
     soft_circle(layer, S * 0.90, S * 0.95, S * 0.62, BG_DEEP, 66)
-    draw_card(layer, S, S / 108.0)
+    card_layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    k = S / 108.0
+    draw_card(card_layer, S, k)
+    card_layer = rotate_layer(card_layer, S)
+    layer.alpha_composite(card_layer)
     return layer
 
 
 def make_monochrome(S=432):
-    layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    draw_card(layer, S, S / 108.0, mono=True)
-    return layer
+    card_layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    k = S / 108.0
+    draw_card(card_layer, S, k, mono=True)
+    card_layer = rotate_layer(card_layer, S)
+    return card_layer
 
 
 def main():
@@ -274,7 +295,6 @@ def main():
     big_r.save(pbr, 'PNG', optimize=True)
     made.append((os.path.relpath(pbr, ROOT), 512))
 
-    # 给自适应图标用的前景大预览（叠在蓝底上，方便在电脑上直接看效果）
     fg_preview = paint_background(512)
     fg_preview.alpha_composite(make_foreground(512))
     mask = squircle_mask(512)

@@ -1,14 +1,12 @@
 package com.opendays.ui
 
-import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -27,15 +25,15 @@ import com.opendays.databinding.ItemPhotoCategoryBinding
 import kotlinx.coroutines.launch
 
 /**
- * 照片首页（方向C 相册抽屉）：按分类（自拍 / 散步 …）展示照片分支。
+ * 照片页（底部导航第 4 页，方向C 相册抽屉）：按分类展示照片封面墙。
  *
- * 封面墙两列；分类卡片封面铺满，最后一张是「新建分类」虚线卡。
- * 点分类进入宫格；长按分类重命名或删除。
+ * 页面在 MainActivity 内切换，不再单独开 Activity；点分类仍进入宫格页 PhotoGalleryActivity。
  */
-class PhotoCategoriesActivity : AppCompatActivity() {
+class PhotoCategoriesFragment : Fragment() {
 
-    private lateinit var binding: ActivityPhotoCategoriesBinding
-    private val repository by lazy { (application as App).photoRepository }
+    private var _binding: ActivityPhotoCategoriesBinding? = null
+    private val binding get() = _binding!!
+    private val repository by lazy { (requireContext().applicationContext as App).photoRepository }
 
     private val adapter = CategoryAdapter(
         onClick = { summary -> openGallery(summary) },
@@ -43,27 +41,45 @@ class PhotoCategoriesActivity : AppCompatActivity() {
         onAddClick = { createCategory() }
     )
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityPhotoCategoriesBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = ActivityPhotoCategoriesBinding.inflate(inflater, container, false)
+        return binding.root
+    }
 
-        setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = getString(R.string.photo_title)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
         binding.appBar.applyTopInset()
-        binding.root.applyBottomInset()
-        applySystemBarIcons(whiteOnTopBar = true)
+        binding.toolbar.inflateMenu(R.menu.menu_photo_categories)
+        binding.toolbar.setOnMenuItemClickListener { item -> onMenuItem(item) }
 
-        binding.recyclerCategories.layoutManager = GridLayoutManager(this, GRID_COLUMNS)
+        binding.recyclerCategories.layoutManager = GridLayoutManager(requireContext(), GRID_COLUMNS)
         binding.recyclerCategories.adapter = adapter
 
         observe()
         cleanupOrphans()
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        binding.recyclerCategories.adapter = null
+        _binding = null
+    }
+
+    private fun onMenuItem(item: MenuItem): Boolean = when (item.itemId) {
+        R.id.action_add_category -> {
+            createCategory(); true
+        }
+        else -> false
+    }
+
     private fun observe() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 repository.observeCategorySummaries().collect { list ->
                     val entries: List<Entry> = buildList {
                         list.forEach { add(Entry.Category(it)) }
@@ -79,37 +95,25 @@ class PhotoCategoriesActivity : AppCompatActivity() {
     }
 
     private fun cleanupOrphans() {
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             runCatching { repository.cleanupOrphans() }
         }
     }
 
     private fun openGallery(summary: PhotoCategorySummary) {
-        startActivity(PhotoGalleryActivity.intent(this, summary.categoryId, summary.name))
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.menu_photo_categories, menu)
-        return true
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        R.id.action_add_category -> {
-            createCategory(); true
-        }
-        else -> super.onOptionsItemSelected(item)
+        startActivity(PhotoGalleryActivity.intent(requireContext(), summary.categoryId, summary.name))
     }
 
     private fun createCategory() {
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             val existing = runCatching { repository.categoryNames() }.getOrDefault(emptyList())
             PhotoDialogs.promptName(
-                activity = this@PhotoCategoriesActivity,
+                activity = requireActivity() as AppCompatActivity,
                 title = getString(R.string.photo_new_category),
                 initial = "",
                 existingNames = existing
             ) { name ->
-                lifecycleScope.launch {
+                viewLifecycleOwner.lifecycleScope.launch {
                     runCatching { repository.createCategory(name) }
                         .onSuccess {
                             Snackbar.make(
@@ -133,7 +137,7 @@ class PhotoCategoriesActivity : AppCompatActivity() {
             getString(R.string.photo_rename_category),
             getString(R.string.photo_delete_category)
         )
-        MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(summary.name)
             .setItems(items) { _, which ->
                 when (which) {
@@ -145,16 +149,16 @@ class PhotoCategoriesActivity : AppCompatActivity() {
     }
 
     private fun renameCategory(summary: PhotoCategorySummary) {
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             val existing = runCatching { repository.categoryNames(excludeId = summary.categoryId) }
                 .getOrDefault(emptyList())
             PhotoDialogs.promptName(
-                activity = this@PhotoCategoriesActivity,
+                activity = requireActivity() as AppCompatActivity,
                 title = getString(R.string.photo_rename_category),
                 initial = summary.name,
                 existingNames = existing
             ) { name ->
-                lifecycleScope.launch {
+                viewLifecycleOwner.lifecycleScope.launch {
                     runCatching { repository.renameCategory(summary.categoryId, name) }
                         .onSuccess { renamed ->
                             if (renamed) {
@@ -178,12 +182,12 @@ class PhotoCategoriesActivity : AppCompatActivity() {
         } else {
             getString(R.string.photo_delete_category_confirm_empty, summary.name)
         }
-        MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.photo_delete_category)
             .setMessage(message)
             .setNegativeButton(R.string.action_cancel, null)
             .setPositiveButton(R.string.action_delete) { _, _ ->
-                lifecycleScope.launch {
+                viewLifecycleOwner.lifecycleScope.launch {
                     runCatching { repository.deleteCategory(summary.categoryId) }
                         .onSuccess {
                             Snackbar.make(binding.root, R.string.photo_category_deleted, Snackbar.LENGTH_SHORT)
@@ -196,11 +200,6 @@ class PhotoCategoriesActivity : AppCompatActivity() {
                 }
             }
             .show()
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        binding.recyclerCategories.adapter = null
     }
 
     // ---------------------------------------------------------------
@@ -304,7 +303,5 @@ class PhotoCategoriesActivity : AppCompatActivity() {
 
     companion object {
         private const val GRID_COLUMNS = 2
-
-        fun intent(context: Context): Intent = Intent(context, PhotoCategoriesActivity::class.java)
     }
 }
