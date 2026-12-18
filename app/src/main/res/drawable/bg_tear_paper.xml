@@ -2,8 +2,8 @@
 <!-- 方向A 纸本年历：暖纸卡片（细边线，直角，不用阴影） -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#F4EFE4" />
+    <solid android:color="@color/paper_card" />
     <stroke
         android:width="1dp"
-        android:color="#D8CDBA" />
+        android:color="@color/paper_rule" />
 </shape>

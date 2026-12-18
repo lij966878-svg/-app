@@ -41,6 +41,9 @@
     <color name="paper_seal">#D0663F</color>
     <color name="paper_seal_ink">#1B0E08</color>
     <color name="paper_chip">#2A261F</color>
+    <!-- 首页事件卡片（深色） -->
+    <color name="card_event_date_bg">#2A2A2A</color>
+    <color name="card_event_date_ink">#A6A6A6</color>
 
     <!-- 方向C 相册抽屉（深色） -->
     <color name="photo_blue">#3D7BE0</color>

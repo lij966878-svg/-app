@@ -8,7 +8,7 @@
     android:layout_margin="5dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="#FFFFFFFF"
+    app:cardBackgroundColor="?attr/colorSurface"
     app:cardCornerRadius="14dp"
     app:cardElevation="2dp"
     app:cardPreventCornerOverlap="false"
@@ -40,7 +40,7 @@
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:textColor="#333333"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="48sp"
             android:textStyle="bold"
             tools:text="10" />
@@ -52,7 +52,7 @@
             android:background="@drawable/bg_card_date"
             android:gravity="center"
             android:maxLines="1"
-            android:textColor="#8A8A8A"
+            android:textColor="@color/card_event_date_ink"
             android:textSize="12sp"
             tools:text="2026-12-25 周三" />
 

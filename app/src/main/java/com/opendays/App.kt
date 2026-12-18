@@ -1,12 +1,15 @@
 package com.opendays
 
 import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.room.Room
 import com.opendays.data.AppDatabase
 import com.opendays.data.EventRepository
 import com.opendays.data.Migrations
 import com.opendays.data.PhotoRepository
 import com.opendays.reminder.ReminderScheduler
+import com.opendays.ui.EditViewModel
+import com.opendays.ui.SettingsActivity
 import com.opendays.widget.CountdownWidget
 
 /**
@@ -39,6 +42,17 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+
+        // 恢复用户在设置里选过的深浅模式（AppCompatDelegate 只保存在内存里，进程重启后需要重新应用）
+        val prefs = getSharedPreferences(EditViewModel.PREFS_NAME, MODE_PRIVATE)
+        val theme = prefs.getInt(SettingsActivity.KEY_THEME, SettingsActivity.THEME_FOLLOW_SYSTEM)
+        AppCompatDelegate.setDefaultNightMode(
+            when (theme) {
+                SettingsActivity.THEME_LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+                SettingsActivity.THEME_DARK -> AppCompatDelegate.MODE_NIGHT_YES
+                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+        )
 
         database = Room.databaseBuilder(
             this,

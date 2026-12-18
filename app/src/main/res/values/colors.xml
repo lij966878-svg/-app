@@ -52,6 +52,9 @@
     <color name="paper_seal">#A0472A</color>
     <color name="paper_seal_ink">#FFF6EC</color>
     <color name="paper_chip">#EFE7D6</color>
+    <!-- 首页事件卡片（深色模式另给一套暗色值） -->
+    <color name="card_event_date_bg">#F2F2F2</color>
+    <color name="card_event_date_ink">#8A8A8A</color>
 
     <!-- 方向C 相册抽屉 -->
     <color name="photo_blue">#1F6BD1</color>

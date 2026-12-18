@@ -28,7 +28,6 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private var currentTabId: Int = R.id.nav_events
-    private var suppressTabListener = false
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -42,23 +41,18 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNav.applyBottomInset()
         applySystemBarIcons(whiteOnTopBar = true)
 
-        binding.bottomNav.setOnItemSelectedListener { item ->
-            if (suppressTabListener) {
-                true
-            } else {
-                selectTab(item.itemId)
-                true
-            }
-        }
-
         currentTabId = savedInstanceState?.getInt(KEY_TAB, R.id.nav_events) ?: R.id.nav_events
-        val restored = supportFragmentManager.fragments.isNotEmpty()
-        suppressTabListener = true
+        // 先恢复选中项（此时还没挂监听器，不会触发切页），再挂监听器
         binding.bottomNav.selectedItemId = currentTabId
-        suppressTabListener = false
-        if (!restored) {
-            showTab(currentTabId)
+        binding.bottomNav.setOnItemSelectedListener { item ->
+            // 注意：监听器里绝不能再调 setSelectedItemId，否则会在这里递归调用自己
+            // 导致 StackOverflowError。返回 true 后 BottomNavigationView 会自行把选中态
+            // 更新到新条目，并对齐 selectedItemId。
+            showTab(item.itemId)
+            true
         }
+        // 首次进入添加首页；进程重建时把各页显隐对齐到当前 tab
+        showTab(currentTabId)
 
         // 在其它 tab 按返回键时先回到「倒数日」，再按一次才退出
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -84,6 +78,7 @@ class MainActivity : AppCompatActivity() {
     /** 供 Fragment（例如首页菜单里的「日历」）切页用 */
     fun selectTab(itemId: Int) {
         if (binding.bottomNav.selectedItemId != itemId) {
+            // 由 BottomNavigationView 回调监听器切页，避免重复触发
             binding.bottomNav.selectedItemId = itemId
         } else {
             showTab(itemId)
@@ -100,9 +95,10 @@ class MainActivity : AppCompatActivity() {
         if (fm.findFragmentByTag(tag) == null) {
             tx.add(R.id.pageContainer, target, tag)
         }
-        // 其余已存在的页面先藏起来
-        fm.fragments.forEach { f ->
-            if (f !== target && !f.isHidden) tx.hide(f)
+        // 只处理 5 个 tab 页面，避免误伤对话框等其它 Fragment
+        TAB_TAGS.forEach { otherTag ->
+            val other = fm.findFragmentByTag(otherTag) ?: return@forEach
+            if (other !== target && !other.isHidden) tx.hide(other)
         }
         if (target.isHidden) tx.show(target)
         tx.commitNowAllowingStateLoss()
@@ -207,5 +203,7 @@ class MainActivity : AppCompatActivity() {
         const val TAG_FESTIVAL = "tab_festival"
         const val TAG_PHOTO = "tab_photo"
         const val TAG_MORE = "tab_more"
+
+        val TAB_TAGS = arrayOf(TAG_EVENTS, TAG_CALENDAR, TAG_FESTIVAL, TAG_PHOTO, TAG_MORE)
     }
 }
