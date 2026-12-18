@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  自适应图标 —— API 26+
-  前景是日历卡片，背景是珊瑚色；系统会按各家 ROM 的形状遮罩裁切。
--->
+<!-- 前景是圆角日历页，背景是柔和蓝色渐变；系统会按各家 ROM 的形状遮罩裁切。 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
+    <background android:drawable="@drawable/ic_launcher_bg_gradient" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
 </adaptive-icon>

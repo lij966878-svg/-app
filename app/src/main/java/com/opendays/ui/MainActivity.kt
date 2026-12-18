@@ -16,8 +16,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -53,17 +53,19 @@ class MainActivity : AppCompatActivity() {
 
         setSupportActionBar(binding.toolbar)
         supportActionBar?.title = getString(R.string.main_title)
-        // 纸色顶栏的溢出菜单图标换成纸墨色
-        binding.toolbar.overflowIcon = ContextCompat.getDrawable(this, R.drawable.ic_overflow_paper)
 
         // Android 15 (targetSdk 35) 强制 edge-to-edge：给顶栏和底栏补上系统栏 insets，
         // 否则标题会和状态栏时间/挖孔胶囊重叠。
         binding.appBar.applyTopInset()
         binding.bottomNav.applyBottomInset()
-        // 方向A 纸本年历：顶栏与底栏都是暖纸底色，状态栏用深色图标
-        applySystemBarIcons(whiteOnTopBar = false)
+        applySystemBarIcons(whiteOnTopBar = true)
 
-        binding.recyclerEvents.layoutManager = LinearLayoutManager(this)
+        // 原版双列卡片网格；首页顶部撕页大卡占满整行
+        val grid = GridLayoutManager(this, 2)
+        grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int = adapter.spanSizeOf(position)
+        }
+        binding.recyclerEvents.layoutManager = grid
         binding.recyclerEvents.adapter = adapter
 
         binding.bottomNav.setOnItemSelectedListener { item ->
@@ -233,10 +235,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_main, menu)
-        // 纸色顶栏上的加号用纸墨色，避免白图标落在亮纸上
-        menu.findItem(R.id.action_add)?.icon?.mutate()?.setTint(
-            ContextCompat.getColor(this, R.color.paper_ink)
-        )
         return true
     }
 

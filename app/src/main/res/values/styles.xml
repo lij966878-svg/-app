@@ -13,20 +13,6 @@
         <item name="android:background">?attr/selectableItemBackground</item>
     </style>
 
-    <!-- 方向A 纸本年历：首页顶栏标题（衬线、墨色） -->
-    <style name="OpenDays.ToolbarTitle" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:fontFamily">serif</item>
-        <item name="android:textSize">24sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.02</item>
-        <item name="android:textColor">@color/paper_ink</item>
-    </style>
-
-    <!-- 方向A 纸本年历：底部导航去掉 Material 药丸底，只留文字与图标 -->
-    <style name="OpenDays.PaperNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">@android:color/transparent</item>
-    </style>
-
     <!-- 方向C 相册抽屉：页面标题（无衬线粗体） -->
     <style name="OpenDays.PhotoToolbarTitle" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textSize">22sp</item>

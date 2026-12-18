@@ -1,13 +1,16 @@
 package com.opendays.ui
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.opendays.R
+import com.opendays.core.FormatHelper
 import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
 import com.opendays.databinding.ItemEventBinding
@@ -27,6 +30,10 @@ class EventAdapter(
         is ListRow.Event -> TYPE_EVENT
     }
 
+    /** 给 GridLayoutManager 用：撕页大卡与分组头占满两列，事件卡片仍是一列一张（原版双列网格）。 */
+    fun spanSizeOf(position: Int): Int =
+        if (position in 0 until itemCount && getItemViewType(position) == TYPE_EVENT) 1 else SPAN_FULL
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
@@ -44,7 +51,7 @@ class EventAdapter(
         }
     }
 
-    /** 首页顶部「撕页」大卡（方向A 纸本年历） */
+    /** 首页顶部「撕页」大卡（保留的第二张图样式） */
     private inner class HeroViewHolder(
         private val binding: ItemHomeHeroBinding
     ) : RecyclerView.ViewHolder(binding.root) {
@@ -88,31 +95,24 @@ class EventAdapter(
                 true
             }
 
-            // 纸本列表：左侧序号（从 1 开始），置顶过的行在日期后带「置顶」
-            binding.tvPosition.text = if (row.position > 0) row.position.toString() else ""
-            binding.tvEventName.text = entity.name
-            val dateText = row.dateText
-            binding.tvEventDate.text = if (entity.alwaysOnTop) {
-                context.getString(R.string.event_pinned_date_fmt, dateText)
-            } else {
-                dateText
+            binding.textHeader.text = row.headerText
+
+            val headerColorRes = when (row.state) {
+                FormatHelper.State.UPCOMING, FormatHelper.State.TODAY -> R.color.card_header_upcoming
+                FormatHelper.State.PASSED, FormatHelper.State.ACCUMULATED -> R.color.card_header_past
+            }
+            binding.textHeader.setBackgroundResource(R.drawable.bg_card_header)
+            (binding.textHeader.background as? GradientDrawable)?.let { gd ->
+                gd.setColor(ContextCompat.getColor(context, headerColorRes))
             }
 
-            if (row.isToday) {
-                binding.tvCountPrefix.visibility = View.GONE
-                binding.tvCountNumber.text = context.getString(R.string.day_count_today)
-                binding.tvCountUnit.visibility = View.GONE
+            binding.textDayCount.text = if (row.isToday) {
+                context.getString(R.string.day_count_today)
             } else {
-                if (row.countPrefix.isBlank()) {
-                    binding.tvCountPrefix.visibility = View.GONE
-                } else {
-                    binding.tvCountPrefix.visibility = View.VISIBLE
-                    binding.tvCountPrefix.text = row.countPrefix
-                }
-                binding.tvCountNumber.text = row.dayCount.toString()
-                binding.tvCountUnit.text = context.getString(R.string.day_unit)
-                binding.tvCountUnit.visibility = View.VISIBLE
+                row.dayCount.toString()
             }
+
+            binding.textDateLine.text = row.dateText
         }
     }
 
@@ -145,9 +145,10 @@ class EventAdapter(
     }
 
     private companion object {
-        const val TYPE_HERO = 2
         const val TYPE_HEADER = 0
         const val TYPE_EVENT = 1
+        const val TYPE_HERO = 2
+        const val SPAN_FULL = 2
     }
 }
 

@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  圆形自适应图标 —— API 26+
-  与方形版共用前景/背景，圆形由启动器遮罩决定，这里显式声明一份，
-  避免部分 ROM 在 requestRoundIcon 时找不到资源。
--->
+<!-- 与方形版共用前景/背景渐变，圆形由启动器遮罩决定。 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
+    <background android:drawable="@drawable/ic_launcher_bg_gradient" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
 </adaptive-icon>
