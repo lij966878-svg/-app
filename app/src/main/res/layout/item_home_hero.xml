@@ -67,21 +67,16 @@
             android:gravity="bottom"
             android:orientation="horizontal">
 
-            <androidx.appcompat.widget.AppCompatTextView
+            <TextView
                 android:id="@+id/tvHeroNumber"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="100dp"
-                android:layout_weight="1"
                 android:fontFamily="serif"
                 android:gravity="bottom|start"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/paper_ink"
                 android:textStyle="bold"
-                app:autoSizeMaxTextSize="84sp"
-                app:autoSizeMinTextSize="40sp"
-                app:autoSizeStepGranularity="2sp"
-                app:autoSizeTextType="uniform"
                 tools:text="8" />
 
             <TextView
@@ -89,7 +84,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:layout_marginBottom="10dp"
+                android:layout_marginBottom="14dp"
                 android:fontFamily="serif"
                 android:text="@string/day_unit"
                 android:textColor="@color/paper_ink_soft"
@@ -115,13 +110,13 @@
                 tools:text="2026-12-24" />
 
             <TextView
-                android:id="@+id/tvHeroMeta"
+                android:id="@+id/tvHeroLunar"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="@color/paper_ink_soft"
                 android:textSize="12sp"
-                tools:text="周四" />
+                tools:text="农历冬月十七" />
         </LinearLayout>
     </LinearLayout>
 

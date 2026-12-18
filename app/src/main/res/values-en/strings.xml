@@ -85,13 +85,13 @@
 
     <!-- Home direction A -->
     <string name="home_today_line_fmt">%1$d-%2$02d-%3$02d %4$s, lunar %5$s</string>
-    <string name="home_today_footer_fmt">Today %1$d/%2$d %3$s, lunar %4$s</string>
+    <string name="home_today_footer_fmt">Today %1$d/%2$d %3$s</string>
     <string name="home_next_festival_days_fmt">Next festival %1$s in %2$d days</string>
     <string name="home_next_festival_today_fmt">Next festival %1$s is today</string>
     <string name="home_seal_today">T</string>
     <string name="home_seal_upcoming">S</string>
     <string name="home_seal_passed">P</string>
-    <string name="home_repeat_yearly_suffix">, repeats yearly</string>
+    <string name="home_hero_lunar_fmt">Lunar %1$s</string>
     <string name="event_prefix_upcoming">Left</string>
     <string name="event_prefix_passed">Ago</string>
     <string name="event_today_label">Today</string>

@@ -100,13 +100,13 @@
 
     <!-- 首页 方向A 纸本年历 -->
     <string name="home_today_line_fmt">%1$d年%2$d月%3$d日 %4$s，农历%5$s</string>
-    <string name="home_today_footer_fmt">今天 %1$d月%2$d日 %3$s，农历%4$s</string>
+    <string name="home_today_footer_fmt">今天 %1$d月%2$d日 %3$s</string>
     <string name="home_next_festival_days_fmt">下一节日 %1$s 还有 %2$d 天</string>
     <string name="home_next_festival_today_fmt">下一节日 %1$s 就是今天</string>
     <string name="home_seal_today">今</string>
     <string name="home_seal_upcoming">待</string>
     <string name="home_seal_passed">过</string>
-    <string name="home_repeat_yearly_suffix">，每年重复</string>
+    <string name="home_hero_lunar_fmt">农历%1$s</string>
     <string name="event_prefix_upcoming">还有</string>
     <string name="event_prefix_passed">已经</string>
     <string name="event_today_label">就是今天</string>

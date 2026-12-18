@@ -93,14 +93,13 @@ data class HomeHeroUi(
     val state: FormatHelper.State,
     val days: Long,
     val dateText: String,
-    val weekdayText: String,
     /** 完整标题：距离平安夜 / 平安夜已经 / 平安夜就是今天 */
     val headline: String,
-    /** 星期 + 重复说明，如「周四」「周四，每年重复」 */
-    val metaText: String,
+    /** 目标日期下方的农历，如「农历冬月十七」 */
+    val lunarText: String,
     /** 朱砂印章上的一个字：今 / 待 / 过 */
     val sealText: String,
-    /** 撕页底部：今天 12月16日 周三，农历冬月初八 */
+    /** 撕页底部：今天 12月16日 周三 */
     val todayFooter: String,
     /** 下一个节日提示；没有则为空串 */
     val nextFestivalText: String,
@@ -243,13 +242,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             isAnniversary = false
         )
         val dateText = DateHelper.format(model.dueDate, DateHelper.DateStyle.ISO_DASH)
-        val weekdayText = DateHelper.weekdayName(model.dueDate)
         val app = getApplication<Application>()
-        val metaText = weekdayText + if (model.repeating) {
-            app.getString(R.string.home_repeat_yearly_suffix)
-        } else {
-            ""
-        }
+        val lunarText = app.getString(
+            R.string.home_hero_lunar_fmt,
+            com.opendays.core.LunarCalendar.from(model.dueDate).shortText()
+        )
         val sealText = when (model.state) {
             FormatHelper.State.TODAY -> app.getString(R.string.home_seal_today)
             FormatHelper.State.UPCOMING -> app.getString(R.string.home_seal_upcoming)
@@ -260,8 +257,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             R.string.home_today_footer_fmt,
             today.get(Calendar.MONTH) + 1,
             today.get(Calendar.DAY_OF_MONTH),
-            DateHelper.weekdayName(today),
-            com.opendays.core.LunarCalendar.from(today).shortText()
+            DateHelper.weekdayName(today)
         )
         val nextFestival = com.opendays.core.Holidays.upcoming(today).firstOrNull()?.let { occ ->
             if (occ.daysUntil == 0L) {
@@ -277,9 +273,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             state = model.state,
             days = model.days,
             dateText = dateText,
-            weekdayText = weekdayText,
             headline = headline,
-            metaText = metaText,
+            lunarText = lunarText,
             sealText = sealText,
             todayFooter = todayFooter,
             nextFestivalText = nextFestival,

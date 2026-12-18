@@ -2,6 +2,7 @@ package com.opendays.ui
 
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -62,14 +63,24 @@ class EventAdapter(
             binding.tvHeroSeal.text = hero.sealText
             if (hero.isToday) {
                 binding.tvHeroNumber.text = context.getString(R.string.day_count_today)
+                binding.tvHeroNumber.setTextSize(TypedValue.COMPLEX_UNIT_SP, 56f)
                 binding.tvHeroUnit.visibility = View.GONE
             } else {
-                binding.tvHeroNumber.text = hero.days.toString()
+                val numberText = hero.days.toString()
+                binding.tvHeroNumber.text = numberText
+                // 数字贴着「天」排，位数变多时自动缩一档字号，避免挤掉右侧日期
+                val textSize = when {
+                    numberText.length <= 2 -> 84f
+                    numberText.length == 3 -> 72f
+                    numberText.length == 4 -> 58f
+                    else -> 46f
+                }
+                binding.tvHeroNumber.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize)
                 binding.tvHeroUnit.text = context.getString(R.string.day_unit)
                 binding.tvHeroUnit.visibility = View.VISIBLE
             }
             binding.tvHeroDate.text = hero.dateText
-            binding.tvHeroMeta.text = hero.metaText
+            binding.tvHeroLunar.text = hero.lunarText
             binding.tvHeroToday.text = hero.todayFooter
             if (hero.nextFestivalText.isBlank()) {
                 binding.tvHeroFestival.visibility = View.GONE
