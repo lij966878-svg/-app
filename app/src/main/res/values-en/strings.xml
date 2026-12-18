@@ -100,7 +100,6 @@
 
     <!-- Photos direction C -->
     <string name="photo_categories_subtitle">Organized by category. Tap one to open.</string>
-    <string name="photo_category_view_hint">Tap to open</string>
     <string name="photo_category_count_short_fmt">%1$d</string>
     <string name="photo_gallery_hint">Long-press a photo to move or delete. Up to 100 at a time from the top right.</string>
     <string name="photo_add_symbol">+</string>

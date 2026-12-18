@@ -115,7 +115,6 @@
 
     <!-- 照片 方向C 相册抽屉 -->
     <string name="photo_categories_subtitle">按分类整理，点开分类查看</string>
-    <string name="photo_category_view_hint">点击查看分类</string>
     <string name="photo_category_count_short_fmt">%1$d 张</string>
     <string name="photo_gallery_hint">长按照片可移到其它分类或删除；右上角一次最多添加 100 张。</string>
     <string name="photo_add_symbol">+</string>

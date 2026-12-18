@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     方向C 相册抽屉：照片分类封面卡。
-    封面铺满卡片，右上角照片数量角标，左下角白色标签写分类名与提示。
+    封面铺满卡片，右上角照片数量角标，左下角白色标签只写分类名。
 -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -78,15 +78,6 @@
                 android:textSize="14sp"
                 android:textStyle="bold"
                 tools:text="自拍" />
-
-            <TextView
-                android:id="@+id/tvCategoryHint"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:text="@string/photo_category_view_hint"
-                android:textColor="@color/photo_muted"
-                android:textSize="12sp" />
         </LinearLayout>
     </FrameLayout>
 </com.google.android.material.card.MaterialCardView>
