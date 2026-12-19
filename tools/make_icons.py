@@ -34,6 +34,9 @@ NUM_TEXT = "21"
 SS = 4
 # 卡片圆角占整张图的比例（参考图的圆角很大）
 CORNER_RATIO = 0.30
+# 标题条高度与文字字号占卡片宽度的比例：上下两处文字用同一字号，避免下方数字更大
+BAND_RATIO = 0.38
+TEXT_RATIO = 0.38
 
 DENSITIES = {
     'mipmap-mdpi': 48,
@@ -122,14 +125,14 @@ def draw_calendar_content(layer, S, left, top, width, mono=False):
     def Y(v):
         return top + v * w
 
-    band_h = w * 0.31
+    band_h = w * BAND_RATIO
     band_b = top + band_h
 
     if mono:
         # 主题图标：整块实心剪影，文字挖空（让系统自己裁切形状和染色）
         layer.paste((0, 0, 0, 255), (0, 0, S, S))
-        band_font = find_font(band_h * 0.64)
-        num_font = find_font(w * 0.57)
+        band_font = find_font(w * TEXT_RATIO)
+        num_font = find_font(w * TEXT_RATIO)
         draw_text_centered(
             layer, BAND_TEXT, band_font,
             left + w / 2, top + band_h / 2 + w * 0.004,
@@ -138,7 +141,7 @@ def draw_calendar_content(layer, S, left, top, width, mono=False):
         draw_text_centered(
             layer, NUM_TEXT, num_font,
             left + w / 2, band_b + (w - band_h) / 2 - w * 0.04,
-            (0, 0, 0, 255), x_scale=1.15, cutout=True
+            (0, 0, 0, 255), x_scale=1.08, cutout=True
         )
         return
 
@@ -178,7 +181,7 @@ def draw_calendar_content(layer, S, left, top, width, mono=False):
         gy += step
 
     # 5) 标题条白字（「5」）
-    band_font = find_font(band_h * 0.64)
+    band_font = find_font(w * TEXT_RATIO)
     draw_text_centered(
         layer, BAND_TEXT, band_font,
         left + w / 2, top + band_h / 2 + w * 0.004,
@@ -186,11 +189,11 @@ def draw_calendar_content(layer, S, left, top, width, mono=False):
     )
 
     # 6) 大数字「21」：白色区域视觉居中，略偏上（与参考图一致）
-    num_font = find_font(w * 0.57)
+    num_font = find_font(w * TEXT_RATIO)
     draw_text_centered(
         layer, NUM_TEXT, num_font,
         left + w / 2, band_b + (w - band_h) / 2 - w * 0.04,
-        INK + (255,), x_scale=1.15
+        INK + (255,), x_scale=1.08
     )
 
 
