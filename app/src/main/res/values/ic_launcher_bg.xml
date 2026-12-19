@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 图标背景：与参考图一致的深蓝灰 -->
+    <color name="ic_launcher_bg">#396293</color>
+</resources>
