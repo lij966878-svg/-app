@@ -1,11 +1,11 @@
 """
-生成启动图标 —— 参考图样式：深蓝底 + 圆角日历卡片 + 天蓝标题条 + 黑字大日期。
+生成启动图标 —— 参考图样式：整张日历卡片铺满图标。
 
 设计（对齐用户提供的参考图）：
-  · 背景：深蓝灰纯色 #396293
-  · 卡片：白色大圆角日历页（圆角约 1/4 宽），居中，带一点柔和投影
+  · 图标本身就是一张大圆角日历页，铺满整个图标，不再套一层深蓝底框
   · 顶部天蓝渐变标题条，白色粗体字「5」
   · 下方白色区域带很淡的日历网格线，中央大号黑色数字「21」
+  · 图标的圆角由启动器遮罩 / 本脚本的圆角蒙版提供
 
 输出：
   1. mipmap-{mdpi..xxxhdpi}/ic_launcher*.png   （API 23-25 回退）
@@ -15,24 +15,25 @@
 用法：python tools/make_icons.py
 """
 import os
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, 'app', 'src', 'main', 'res')
 
 # 与参考图一致的配色
-BG = (57, 98, 147)            # #396293 深蓝灰背景
 CARD = (250, 250, 250)        # 日历页白
-GRID = (243, 243, 243)        # 很淡的网格线
+CARD_BOTTOM = (246, 246, 248) # 底部略冷一点的白
+GRID = (242, 242, 242)        # 很淡的网格线
 INK = (24, 24, 26)            # 大数字近黑
 BAND_TOP = (40, 176, 248)     # #28B0F8 标题条顶部亮天蓝
 BAND_BOTTOM = (39, 150, 224)  # #2796E0 标题条底部
-SHADOW = (12, 34, 66)
 
 BAND_TEXT = "5"
 NUM_TEXT = "21"
 
 SS = 4
+# 卡片圆角占整张图的比例（参考图的圆角很大）
+CORNER_RATIO = 0.30
 
 DENSITIES = {
     'mipmap-mdpi': 48,
@@ -47,8 +48,7 @@ def lerp(a, b, t):
     return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
 
 
-def find_font(size, chinese=False):
-    # 参考图的数字是宽一些的粗无衬线体（Arial Bold 一类的 2 / 1 带底脚）
+def find_font(size):
     candidates = [
         r'C:\Windows\Fonts\arialbd.ttf',
         r'C:\Windows\Fonts\segoeuib.ttf',
@@ -64,9 +64,10 @@ def find_font(size, chinese=False):
     return ImageFont.load_default()
 
 
-def draw_text_centered(layer, text, font, cx, cy, fill, x_scale=1.0):
+def draw_text_centered(layer, text, font, cx, cy, fill, x_scale=1.0, cutout=False):
     """按实际墨迹（ink bbox）把文字精确居中绘制到 (cx, cy)。
 
+    cutout=True 时把文字从图层中挖成透明（单色主题图标用）。
     x_scale > 1 时只做水平拉伸（参考图的日期数字比 Arial 更宽一些）。
     """
     probe = Image.new('L', (10, 10), 0)
@@ -79,131 +80,125 @@ def draw_text_centered(layer, text, font, cx, cy, fill, x_scale=1.0):
     if ink is None:
         return
     ink_w, ink_h = ink[2] - ink[0], ink[3] - ink[1]
-    ink_layer = Image.new('RGBA', (ink_w, ink_h), fill[:3] + (0,))
     alpha = tmp.crop(ink)
-    ink_layer.putalpha(alpha)
     if abs(x_scale - 1.0) > 1e-3:
         new_w = max(1, int(round(ink_w * x_scale)))
-        ink_layer = ink_layer.resize((new_w, ink_h), Image.LANCZOS)
+        alpha = alpha.resize((new_w, ink_h), Image.LANCZOS)
         ink_w = new_w
-    layer.alpha_composite(
-        ink_layer,
-        (int(round(cx - ink_w / 2)), int(round(cy - ink_h / 2)))
-    )
+    x = int(round(cx - ink_w / 2))
+    y = int(round(cy - ink_h / 2))
+    if cutout:
+        # 挖空：把 alpha 区域从 layer 的 alpha 通道里减掉
+        box = (x, y, x + ink_w, y + ink_h)
+        region = layer.crop(box)
+        r_alpha = region.getchannel('A')
+        out_alpha = Image.new('L', (ink_w, ink_h), 0)
+        # out = r_alpha * (1 - cut/255)
+        rp = r_alpha.load()
+        cp = alpha.load()
+        op = out_alpha.load()
+        for yy in range(ink_h):
+            for xx in range(ink_w):
+                op[xx, yy] = rp[xx, yy] * (255 - cp[xx, yy]) // 255
+        region.putalpha(out_alpha)
+        layer.paste(region, (x, y))
+    else:
+        ink_layer = Image.new('RGBA', (ink_w, ink_h), fill[:3] + (0,))
+        ink_layer.putalpha(alpha)
+        layer.alpha_composite(ink_layer, (x, y))
 
 
-def draw_card(layer, S, k, card_w, mono=False):
-    """在透明图层 layer 上绘制卡片，card_w 为卡片边长（108 视口单位），k 为 1 单位像素数。
+def draw_calendar_content(layer, S, left, top, width, mono=False):
+    """在 layer 的 [left, top, left+width] 方形区域内画日历内容。
 
-    卡片居中于 (54, 54)。band 高度约为卡片边长 31%，圆角约 25%。
+    layer 尺寸为 S×S；方形区域之外的像素也会被铺满同色内容（作为自适应图标出血）。
+    坐标都按 width（日历宽度）的比例计算。
     """
-    cx = S / 2
-    cy = S / 2
-    half = card_w / 2.0
+    w = width
 
     def X(v):
-        return (v - 54) * k + cx
+        return left + v * w
 
     def Y(v):
-        return (v - 54) * k + cy
+        return top + v * w
 
-    card_l, card_r = 54 - half, 54 + half
-    card_t, card_b = 54 - half, 54 + half
-    # 参考图的卡片相当圆润：圆角约占卡片边长的 30%
-    radius = card_w * 0.30
-    band_h = card_w * 0.31
-    band_b = card_t + band_h
-
-    box = [X(card_l), Y(card_t), X(card_r), Y(card_b)]
-    rad = radius * k
-
-    band_font = find_font(band_h * 0.64 * k, chinese=False)
-    num_font = find_font(card_w * 0.57 * k, chinese=False)
+    band_h = w * 0.31
+    band_b = top + band_h
 
     if mono:
-        # 主题图标：圆角卡片剪影，文字镂空
-        d = ImageDraw.Draw(layer)
-        d.rounded_rectangle(box, radius=int(rad), fill=(0, 0, 0, 255))
-        b = d.textbbox((0, 0), BAND_TEXT, font=band_font)
-        tw, th = b[2] - b[0], b[3] - b[1]
-        d.text(
-            (X(54) - tw / 2 - b[0], Y(card_t + band_h / 2) - th / 2 - b[1]),
-            BAND_TEXT, font=band_font, fill=(0, 0, 0, 0)
+        # 主题图标：整块实心剪影，文字挖空（让系统自己裁切形状和染色）
+        layer.paste((0, 0, 0, 255), (0, 0, S, S))
+        band_font = find_font(band_h * 0.64)
+        num_font = find_font(w * 0.57)
+        draw_text_centered(
+            layer, BAND_TEXT, band_font,
+            left + w / 2, top + band_h / 2 + w * 0.004,
+            (0, 0, 0, 255), cutout=True
         )
-        b = d.textbbox((0, 0), NUM_TEXT, font=num_font)
-        tw, th = b[2] - b[0], b[3] - b[1]
-        d.text(
-            (X(54) - tw / 2 - b[0], Y((band_b + card_b) / 2 - card_w * 0.04) - th / 2 - b[1]),
-            NUM_TEXT, font=num_font, fill=(0, 0, 0, 0)
+        draw_text_centered(
+            layer, NUM_TEXT, num_font,
+            left + w / 2, band_b + (w - band_h) / 2 - w * 0.04,
+            (0, 0, 0, 255), x_scale=1.15, cutout=True
         )
         return
 
-    # 卡片内容先画在独立图层上，最后统一用圆角矩形裁切
-    content = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    cd = ImageDraw.Draw(content)
+    d = ImageDraw.Draw(layer)
 
-    # 白色底
-    cd.rounded_rectangle(box, radius=int(rad), fill=CARD + (255,))
+    # 1) 白色底铺满整个画布（含卡片外出血区域）
+    layer.paste(CARD + (255,), (0, 0, S, S))
 
-    # 淡网格线（仅白色区域，之后会被卡片圆角裁掉多余部分）
-    step = card_w * 0.088
-    gx = card_l + step
-    while gx < card_r - step * 0.5:
-        cd.line([(X(gx), Y(band_b)), (X(gx), Y(card_b))], fill=GRID + (255,), width=max(1, int(round(k * 0.35))))
+    # 2) 标题条以上的出血区域也填天蓝，保证自适应图标四周被裁时颜色连续
+    d.rectangle([0, 0, S, max(0, int(top))], fill=BAND_TOP + (255,))
+
+    # 3) 标题条：按可见区域的 [top, band_b] 做竖向渐变
+    y0 = max(0, int(round(top)))
+    y1 = max(y0 + 1, int(round(band_b)))
+    for yy in range(y0, min(S, y1)):
+        t = (yy - top) / max(1.0, band_h)
+        t = min(1.0, max(0.0, t))
+        d.line([(0, yy), (S, yy)], fill=lerp(BAND_TOP, BAND_BOTTOM, t) + (255,))
+
+    # 4) 很淡的网格线：按 72 单位可视区排布，并向外延伸到出血区保持连续
+    step = w * 0.088
+    line_w = max(1, int(round(w * 0.0045)))
+    # 竖线：从白色区域顶部画到底边（含左右出血）
+    gx = left + step
+    while gx < S:
+        if gx >= 0:
+            d.line([(gx, band_b), (gx, S)], fill=GRID + (255,), width=line_w)
         gx += step
+    gx = left - step
+    while gx > 0:
+        d.line([(gx, band_b), (gx, S)], fill=GRID + (255,), width=line_w)
+        gx -= step
+    # 横线：从标题条下沿往下排（含底部出血）
     gy = band_b + step
-    while gy < card_b - step * 0.5:
-        cd.line([(X(card_l), Y(gy)), (X(card_r), Y(gy))], fill=GRID + (255,), width=max(1, int(round(k * 0.35))))
+    while gy < S:
+        d.line([(0, gy), (S, gy)], fill=GRID + (255,), width=line_w)
         gy += step
 
-    # 顶部标题条：天蓝竖向渐变；上方两角与卡片同圆角，下边平直
-    band_mask = Image.new('L', (S, S), 0)
-    bm = ImageDraw.Draw(band_mask)
-    bm.rounded_rectangle([X(card_l), Y(card_t), X(card_r), Y(card_t + 2 * radius)],
-                         radius=int(rad), fill=255)
-    bm.rectangle([X(card_l), Y(card_t + radius), X(card_r), Y(band_b)], fill=255)
-    band_grad = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    bgd = ImageDraw.Draw(band_grad)
-    y0, y1 = int(Y(card_t)), int(Y(band_b))
-    for yy in range(max(0, y0), min(S, y1 + 1)):
-        t = (yy - y0) / max(1, y1 - y0)
-        bgd.line([(0, yy), (S, yy)], fill=lerp(BAND_TOP, BAND_BOTTOM, t) + (255,))
-    band_layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    band_layer.paste(band_grad, (0, 0), band_mask)
-    content.alpha_composite(band_layer)
-
-    # 用卡片圆角形状裁切内容
-    card_mask = Image.new('L', (S, S), 0)
-    ImageDraw.Draw(card_mask).rounded_rectangle(box, radius=int(rad), fill=255)
-    clipped = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    clipped.paste(content, (0, 0), card_mask)
-
-    # 柔和投影（落在背景上）
-    shadow = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle(
-        [box[0], box[1] + 2.0 * k, box[2], box[3] + 2.0 * k],
-        radius=int(rad), fill=SHADOW + (86,)
-    )
-    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=2.4 * k))
-    layer.alpha_composite(shadow)
-    layer.alpha_composite(clipped)
-
-    # 标题条白字（「5」）与大数字（「21」）：按墨迹精确居中
+    # 5) 标题条白字（「5」）
+    band_font = find_font(band_h * 0.64)
     draw_text_centered(
         layer, BAND_TEXT, band_font,
-        X(54), Y(card_t + band_h / 2 + card_w * 0.004),
+        left + w / 2, top + band_h / 2 + w * 0.004,
         (255, 255, 255, 255)
     )
+
+    # 6) 大数字「21」：白色区域视觉居中，略偏上（与参考图一致）
+    num_font = find_font(w * 0.57)
     draw_text_centered(
         layer, NUM_TEXT, num_font,
-        X(54), Y((band_b + card_b) / 2 - card_w * 0.04),
+        left + w / 2, band_b + (w - band_h) / 2 - w * 0.04,
         INK + (255,), x_scale=1.15
     )
 
 
-def squircle_mask(S, radius_ratio=0.235):
+def rounded_mask(S, radius_ratio=CORNER_RATIO):
     mask = Image.new('L', (S, S), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * radius_ratio), fill=255)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [0, 0, S - 1, S - 1], radius=int(S * radius_ratio), fill=255
+    )
     return mask
 
 
@@ -214,34 +209,40 @@ def circle_mask(S):
 
 
 def draw_full_icon(size, shape='squircle'):
-    """API 23-25 回退图标：深蓝底 + 圆角/圆形裁剪，卡片占宽约 82%（与参考图比例一致）。"""
+    """API 23-25 回退图标：整张日历卡片铺满，圆角方形或圆形裁剪。"""
     S = size * SS
-    bg = Image.new('RGBA', (S, S), BG + (255,))
-    card_layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    k = S / 108.0
-    # 圆形图标略缩一点卡片，避免圆角被圆边裁掉
-    # 参考图里卡片约占图标宽 2/3，四周留出深蓝底
-    card_w = 72.0 if shape == 'squircle' else 66.0
-    draw_card(card_layer, S, k, card_w)
-    bg.alpha_composite(card_layer)
-    mask = squircle_mask(S) if shape == 'squircle' else circle_mask(S)
+    content = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    draw_calendar_content(content, S, 0.0, 0.0, float(S))
+    mask = rounded_mask(S) if shape == 'squircle' else circle_mask(S)
     out = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    out.paste(bg, (0, 0), mask)
+    out.paste(content, (0, 0), mask)
     return out.resize((size, size), Image.LANCZOS)
 
 
+# 自适应图标：画布 108 单位，系统可视区为居中 72 单位
+ADAPTIVE_CANVAS = 108.0
+ADAPTIVE_VISIBLE = 72.0
+ADAPTIVE_LEFT = (ADAPTIVE_CANVAS - ADAPTIVE_VISIBLE) / 2.0
+
+
 def make_foreground(S=432):
-    """自适应图标前景：透明画布，卡片宽 48dp（72dp 可视区内约 2/3，四周露出深蓝底）。"""
+    """自适应图标前景：整张日历卡片铺满 72dp 可视区，并延伸到 108dp 出血区。"""
     layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    k = S / 108.0
-    draw_card(layer, S, k, 48.0)
+    k = S / ADAPTIVE_CANVAS
+    draw_calendar_content(
+        layer, S,
+        ADAPTIVE_LEFT * k, ADAPTIVE_LEFT * k, ADAPTIVE_VISIBLE * k
+    )
     return layer
 
 
 def make_monochrome(S=432):
     layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    k = S / 108.0
-    draw_card(layer, S, k, 48.0, mono=True)
+    k = S / ADAPTIVE_CANVAS
+    draw_calendar_content(
+        layer, S,
+        ADAPTIVE_LEFT * k, ADAPTIVE_LEFT * k, ADAPTIVE_VISIBLE * k, mono=True
+    )
     return layer
 
 
@@ -264,11 +265,6 @@ def main():
     make_foreground().save(pf, 'PNG', optimize=True)
     made.append((os.path.relpath(pf, ROOT), 432))
 
-    # 兼容旧预览文件名
-    pf_legacy = os.path.join(ROOT, 'docs', 'icon-preview', 'foreground-432.png')
-    if os.path.isdir(os.path.dirname(pf_legacy)):
-        make_foreground().save(pf_legacy, 'PNG', optimize=True)
-
     pm = os.path.join(RES, 'drawable', 'ic_launcher_monochrome.png')
     make_monochrome().save(pm, 'PNG', optimize=True)
     made.append((os.path.relpath(pm, ROOT), 432))
@@ -285,24 +281,29 @@ def main():
     big_r.save(pbr, 'PNG', optimize=True)
     made.append((os.path.relpath(pbr, ROOT), 512))
 
-    # 自适应图标实际效果预览：108dp 画布铺深蓝背景 + 前景，再按启动器可视区
-    # （中央 72dp）裁出并套圆角方形遮罩
-    full = Image.new('RGBA', (512, 512), BG + (255,))
+    # 自适应图标实际效果预览：108dp 画布铺白底 + 前景，按 72dp 可视区裁出，
+    # 再套上桌面启动器的圆角方形遮罩
+    full = Image.new('RGBA', (512, 512), CARD + (255,))
     full.alpha_composite(make_foreground(512))
-    visible = int(512 * 72 / 108)
-    crop_off = (512 - visible) // 2
-    cropped = full.crop((crop_off, crop_off, crop_off + visible, crop_off + visible))
-    mask = squircle_mask(visible)
+    visible = int(round(512 * ADAPTIVE_VISIBLE / ADAPTIVE_CANVAS))
+    off = (512 - visible) // 2
+    cropped = full.crop((off, off, off + visible, off + visible))
+    mask = rounded_mask(visible)
     out = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
-    out.paste(cropped.resize((512, 512), Image.LANCZOS), (0, 0), mask.resize((512, 512), Image.LANCZOS))
+    out.paste(cropped.resize((512, 512), Image.LANCZOS), (0, 0),
+              mask.resize((512, 512), Image.LANCZOS))
     fgp = os.path.join(preview_dir, 'icon-preview-adaptive.png')
     out.save(fgp, 'PNG', optimize=True)
     made.append((os.path.relpath(fgp, ROOT), 512))
 
+    # 兼容旧预览文件名
+    pf_legacy = os.path.join(preview_dir, 'foreground-432.png')
+    make_foreground().save(pf_legacy, 'PNG', optimize=True)
+
     print('生成完成：')
     for path, size in made:
-        full = os.path.join(ROOT, path)
-        print(f'  {size:3d}px  {os.path.getsize(full) / 1024:6.1f} KB  {path}')
+        full_path = os.path.join(ROOT, path)
+        print(f'  {size:3d}px  {os.path.getsize(full_path) / 1024:6.1f} KB  {path}')
 
 
 if __name__ == '__main__':

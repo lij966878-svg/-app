@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 图标背景：与参考图一致的深蓝灰 -->
-    <color name="ic_launcher_bg">#396293</color>
+    <!-- 自适应图标背景兜底色（前景已铺满，此色只用于极端裁切时的边缘延续） -->
+    <color name="ic_launcher_bg">#28B0F8</color>
 </resources>
