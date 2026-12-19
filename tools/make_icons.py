@@ -1,10 +1,10 @@
 """
 生成启动图标 —— 参考图样式：整张日历卡片铺满图标。
 
-设计（对齐用户提供的参考图）：
+设计：
   · 图标本身就是一张大圆角日历页，铺满整个图标，不再套一层深蓝底框
-  · 顶部天蓝渐变标题条，白色粗体字「5」
-  · 下方白色区域带很淡的日历网格线，中央大号黑色数字「21」
+  · 顶部天蓝渐变标题条，白色粗体字「倒数日」
+  · 下方白色区域带很淡的日历网格线，中央大号黑色日期「11.16」
   · 图标的圆角由启动器遮罩 / 本脚本的圆角蒙版提供
 
 输出：
@@ -28,15 +28,17 @@ INK = (24, 24, 26)            # 大数字近黑
 BAND_TOP = (40, 176, 248)     # #28B0F8 标题条顶部亮天蓝
 BAND_BOTTOM = (39, 150, 224)  # #2796E0 标题条底部
 
-BAND_TEXT = "5"
-NUM_TEXT = "21"
+BAND_TEXT = "倒数日"
+NUM_TEXT = "11.16"
 
 SS = 4
 # 卡片圆角占整张图的比例（参考图的圆角很大）
 CORNER_RATIO = 0.30
-# 标题条高度与文字字号占卡片宽度的比例：上下两处文字用同一字号，避免下方数字更大
+# 标题条高度，以及上下两行文字的字号（都按卡片宽度的比例；中文与数字分别用不同字体，
+# 让「倒数日」和「11.16」占据相近的宽度和视觉高度）
 BAND_RATIO = 0.38
-TEXT_RATIO = 0.38
+BAND_TEXT_RATIO = 0.215
+NUM_TEXT_RATIO = 0.27
 
 DENSITIES = {
     'mipmap-mdpi': 48,
@@ -51,13 +53,21 @@ def lerp(a, b, t):
     return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
 
 
-def find_font(size):
-    candidates = [
-        r'C:\Windows\Fonts\arialbd.ttf',
-        r'C:\Windows\Fonts\segoeuib.ttf',
-        r'C:\Windows\Fonts\msyhbd.ttc',
-        r'C:\Windows\Fonts\simhei.ttf',
-    ]
+def find_font(size, chinese=False):
+    candidates = (
+        [
+            r'C:\Windows\Fonts\msyhbd.ttc',
+            r'C:\Windows\Fonts\Noto Sans SC Bold (TrueType).otf',
+            r'C:\Windows\Fonts\simhei.ttf',
+            r'C:\Windows\Fonts\arialbd.ttf',
+        ]
+        if chinese else
+        [
+            r'C:\Windows\Fonts\arialbd.ttf',
+            r'C:\Windows\Fonts\segoeuib.ttf',
+            r'C:\Windows\Fonts\msyhbd.ttc',
+        ]
+    )
     for c in candidates:
         if os.path.exists(c):
             try:
@@ -131,8 +141,8 @@ def draw_calendar_content(layer, S, left, top, width, mono=False):
     if mono:
         # 主题图标：整块实心剪影，文字挖空（让系统自己裁切形状和染色）
         layer.paste((0, 0, 0, 255), (0, 0, S, S))
-        band_font = find_font(w * TEXT_RATIO)
-        num_font = find_font(w * TEXT_RATIO)
+        band_font = find_font(w * BAND_TEXT_RATIO, chinese=True)
+        num_font = find_font(w * NUM_TEXT_RATIO)
         draw_text_centered(
             layer, BAND_TEXT, band_font,
             left + w / 2, top + band_h / 2 + w * 0.004,
@@ -180,16 +190,16 @@ def draw_calendar_content(layer, S, left, top, width, mono=False):
         d.line([(0, gy), (S, gy)], fill=GRID + (255,), width=line_w)
         gy += step
 
-    # 5) 标题条白字（「5」）
-    band_font = find_font(w * TEXT_RATIO)
+    # 5) 标题条白字（「倒数日」）
+    band_font = find_font(w * BAND_TEXT_RATIO, chinese=True)
     draw_text_centered(
         layer, BAND_TEXT, band_font,
         left + w / 2, top + band_h / 2 + w * 0.004,
         (255, 255, 255, 255)
     )
 
-    # 6) 大数字「21」：白色区域视觉居中，略偏上（与参考图一致）
-    num_font = find_font(w * TEXT_RATIO)
+    # 6) 大日期「11.16」：白色区域视觉居中，略偏上
+    num_font = find_font(w * NUM_TEXT_RATIO)
     draw_text_centered(
         layer, NUM_TEXT, num_font,
         left + w / 2, band_b + (w - band_h) / 2 - w * 0.04,
