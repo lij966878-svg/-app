@@ -255,9 +255,15 @@ class PhotoCategoriesFragment : Fragment() {
                 binding.tvCategoryCount.text = ctx.getString(
                     R.string.photo_category_count_short_fmt, item.photoCount
                 )
+                val coverIsVideo = !item.coverMimeType.isNullOrBlank() &&
+                    item.coverMimeType.startsWith("video/")
                 binding.ivCover.contentDescription = ctx.getString(
-                    R.string.photo_category_cover_desc, item.name, item.photoCount
+                    if (coverIsVideo) R.string.photo_category_cover_video_desc
+                    else R.string.photo_category_cover_desc,
+                    item.name, item.photoCount
                 )
+                binding.tvCoverVideoBadge.visibility =
+                    if (coverIsVideo) View.VISIBLE else View.GONE
                 val coverName = item.coverFileName
                 if (coverName.isNullOrBlank()) {
                     binding.ivCover.setImageDrawable(null)

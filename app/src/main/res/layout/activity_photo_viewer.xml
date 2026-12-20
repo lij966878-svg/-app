@@ -28,6 +28,13 @@
             android:contentDescription="@string/photo_viewer_title"
             android:scaleType="fitCenter" />
 
+        <android.widget.VideoView
+            android:id="@+id/videoPlayer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:visibility="gone" />
+
         <ProgressBar
             android:id="@+id/progressViewer"
             style="?android:attr/progressBarStyleLarge"

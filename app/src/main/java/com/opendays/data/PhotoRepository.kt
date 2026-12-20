@@ -4,7 +4,9 @@ import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import com.opendays.core.PhotoCategoryRules
 import kotlinx.coroutines.Dispatchers
@@ -15,13 +17,13 @@ import java.io.IOException
 import java.util.UUID
 
 /**
- * 照片仓库。
+ * 照片与视频仓库。
  *
  * 存储策略（为「后面要加很多照片」设计）：
- *  - **图片二进制存文件**：`filesDir/photos/<photoId>.<ext>`；
+ *  - **图片/视频二进制存文件**：`filesDir/photos/<photoId>.<ext>`；
  *  - **缩略图也存文件**：`filesDir/photos/thumbs/<photoId>.jpg`（列表只加载缩略图，
  *    避免每屏解码原图导致内存飙升/卡顿）；
- *  - **数据库只存元数据**：分类、文件名、MIME、宽高、大小、添加时间。
+ *  - **数据库只存元数据**：分类、文件名、MIME、媒体类型、宽高、时长、大小、添加时间。
  *
  * 不把图片 BLOB 写进 SQLite：照片多起来后数据库会迅速膨胀，
  * 列表查询、备份、迁移都会变慢；而文件系统天然适合存大二进制，
@@ -144,6 +146,7 @@ class PhotoRepository(
         val mime = runCatching { resolver.getType(uri) }.getOrNull()
         val displayName = queryDisplayName(resolver, uri)
         val ext = PhotoCategoryRules.extensionFor(mime, displayName)
+        val video = PhotoCategoryRules.isVideo(mime, displayName)
         val photoId = UUID.randomUUID().toString()
         val target = File(photosDir(), "$photoId.$ext")
 
@@ -155,17 +158,27 @@ class PhotoRepository(
         }.getOrDefault(false)
         if (!copied || target.length() <= 0L) {
             target.delete()
-            throw IOException("无法读取所选图片")
+            throw IOException("无法读取所选文件")
         }
 
-        val bounds = decodeBounds(target)
+        val bounds: Pair<Int, Int>
+        var durationMs = 0L
+        if (video) {
+            val info = readVideoInfo(target)
+            bounds = info.first to info.second
+            durationMs = info.third
+        } else {
+            bounds = decodeBounds(target)
+        }
         val entity = PhotoEntity(
             photoId = photoId,
             categoryId = categoryId,
             fileName = target.name,
             mimeType = PhotoCategoryRules.normalizeMime(mime, ext),
+            mediaType = if (video) PhotoEntity.MEDIA_TYPE_VIDEO else PhotoEntity.MEDIA_TYPE_IMAGE,
             width = bounds.first,
             height = bounds.second,
+            durationMs = durationMs,
             sizeBytes = target.length(),
             addedAt = System.currentTimeMillis()
         )
@@ -175,8 +188,29 @@ class PhotoRepository(
             target.delete()
             throw e
         }
-        // 缩略图生成失败不影响照片本身：列表加载时会退回读取原图
-        runCatching { generateThumbnail(target, photoId) }
+        // 缩略图生成失败不影响文件本身：列表会显示占位或退回读取原图/视频首帧
+        runCatching {
+            if (video) generateVideoThumbnail(target, photoId) else generateThumbnail(target, photoId)
+        }
+    }
+
+    /** 读取视频宽、高与时长（毫秒）；失败时返回 (0,0,0)，不阻断导入 */
+    private fun readVideoInfo(file: File): Triple<Int, Int, Long> {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.absolutePath)
+            val w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                ?.toIntOrNull() ?: 0
+            val h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                ?.toIntOrNull() ?: 0
+            val d = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull() ?: 0L
+            Triple(w, h, d)
+        } catch (_: Exception) {
+            Triple(0, 0, 0L)
+        } finally {
+            runCatching { retriever.release() }
+        }
     }
 
     private fun decodeBounds(file: File): Pair<Int, Int> {
@@ -208,6 +242,57 @@ class PhotoRepository(
             // 忽略：缩略图只是加速，失败时列表会直接读原图
         } finally {
             bitmap.recycle()
+        }
+    }
+
+    /** 取视频首帧并压成 480px 以内缩略图（列表用） */
+    private fun generateVideoThumbnail(source: File, photoId: String) {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(source.absolutePath)
+            val metaW = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                ?.toIntOrNull() ?: 0
+            val metaH = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                ?.toIntOrNull() ?: 0
+            val frame = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && metaW > 0 && metaH > 0) {
+                // Android 8+ 直接按目标尺寸取帧，避免 4K 视频整帧解码占内存
+                val scale = minOf(1.0, THUMB_MAX_SIZE.toDouble() / maxOf(metaW, metaH))
+                retriever.getScaledFrameAtTime(
+                    0L,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                    (metaW * scale).toInt().coerceAtLeast(1),
+                    (metaH * scale).toInt().coerceAtLeast(1)
+                )
+            } else {
+                retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            } ?: return
+            val w = frame.width
+            val h = frame.height
+            if (w <= 0 || h <= 0) {
+                frame.recycle()
+                return
+            }
+            val scale = minOf(1.0, THUMB_MAX_SIZE.toDouble() / maxOf(w, h))
+            val outBitmap = if (scale < 1.0) {
+                Bitmap.createScaledBitmap(
+                    frame, (w * scale).toInt().coerceAtLeast(1),
+                    (h * scale).toInt().coerceAtLeast(1), true
+                ).also { if (it !== frame) frame.recycle() }
+            } else {
+                frame
+            }
+            try {
+                val out = File(thumbsDir(), "$photoId.jpg")
+                out.outputStream().use { stream ->
+                    outBitmap.compress(Bitmap.CompressFormat.JPEG, THUMB_JPEG_QUALITY, stream)
+                }
+            } finally {
+                outBitmap.recycle()
+            }
+        } catch (_: Exception) {
+            // 忽略：缩略图只是加速；没有缩略图时列表会显示占位图标
+        } finally {
+            runCatching { retriever.release() }
         }
     }
 

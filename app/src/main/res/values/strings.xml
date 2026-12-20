@@ -67,7 +67,7 @@
     <string name="photo_category_name_empty">请输入分类名称</string>
     <string name="photo_category_name_too_long">分类名称最多 %1$d 个字</string>
     <string name="photo_category_duplicate">已有同名分类，换一个名称试试</string>
-    <string name="photo_category_count_fmt">%1$d 张照片</string>
+<string name="photo_category_count_fmt">%1$d 项</string>
     <string name="photo_new_category">新建分类</string>
     <string name="photo_rename_category">重命名分类</string>
     <string name="photo_delete_category">删除分类</string>
@@ -76,24 +76,24 @@
     <string name="photo_category_renamed">分类已重命名</string>
     <string name="photo_category_deleted">分类已删除</string>
     <string name="photo_category_delete_failed">删除分类失败</string>
-    <string name="photo_delete_category_confirm">将删除分类「%1$s」以及其中的 %2$d 张照片，删除后无法恢复。</string>
+<string name="photo_delete_category_confirm">将删除分类「%1$s」以及其中的 %2$d 项照片/视频，删除后无法恢复。</string>
     <string name="photo_delete_category_confirm_empty">将删除空分类「%1$s」。</string>
-    <string name="photo_gallery_empty_title">这个分类还没有照片</string>
-    <string name="photo_gallery_empty_hint">点下面的按钮，从系统相册选择照片保存到这个分类</string>
-    <string name="photo_pick_button">选择照片</string>
-    <string name="photo_add">添加照片</string>
-    <string name="photo_importing">正在添加 %1$d 张照片…</string>
-    <string name="photo_import_done">已添加 %1$d 张照片</string>
-    <string name="photo_import_partial">已添加 %1$d 张，%2$d 张读取失败</string>
-    <string name="photo_import_failed">添加照片失败，请重试</string>
-    <string name="photo_action_view">查看照片</string>
+<string name="photo_gallery_empty_title">这个分类还没有内容</string>
+<string name="photo_gallery_empty_hint">点下面的按钮，从系统相册选择照片或视频保存到这个分类</string>
+<string name="photo_pick_button">选择照片/视频</string>
+<string name="photo_add">添加照片/视频</string>
+<string name="photo_importing">正在添加 %1$d 项…</string>
+<string name="photo_import_done">已添加 %1$d 项</string>
+<string name="photo_import_partial">已添加 %1$d 项，%2$d 项读取失败</string>
+<string name="photo_import_failed">添加失败，请重试</string>
+<string name="photo_action_view">查看</string>
     <string name="photo_action_move">移到其它分类</string>
-    <string name="photo_action_delete">删除照片</string>
+<string name="photo_action_delete">删除</string>
     <string name="photo_move_title">移到哪个分类</string>
     <string name="photo_move_no_target">还没有其它分类，请先新建一个分类</string>
     <string name="photo_moved">已移到「%1$s」</string>
-    <string name="photo_delete_confirm">将从本应用删除这张照片，删除后无法恢复。</string>
-    <string name="photo_viewer_title">查看照片</string>
+<string name="photo_delete_confirm">将从本应用删除这个文件，删除后无法恢复。</string>
+<string name="photo_viewer_title">查看</string>
     <string name="photo_meta_added">添加于 %1$s</string>
     <string name="photo_meta_size">%1$.1f MB</string>
 
@@ -114,11 +114,16 @@
     <string name="day_unit">天</string>
 
     <!-- 照片 方向C 相册抽屉 -->
-    <string name="photo_categories_subtitle">按分类整理，点开分类查看</string>
-    <string name="photo_category_count_short_fmt">%1$d 张</string>
-    <string name="photo_gallery_hint">长按照片可移到其它分类或删除；右上角一次最多添加 100 张。</string>
+<string name="photo_categories_subtitle">按分类整理照片和视频，点开分类查看</string>
+<string name="photo_category_count_short_fmt">%1$d 项</string>
+<string name="photo_gallery_hint">长按可移到其它分类或删除；右上角一次最多添加 100 项照片或视频。</string>
     <string name="photo_add_symbol">+</string>
-    <string name="photo_category_cover_desc">%1$s，%2$d 张照片</string>
+<string name="photo_category_cover_desc">%1$s，%2$d 项</string>
+<string name="photo_category_cover_video_desc">%1$s，%2$d 项，视频</string>
+<string name="photo_video_badge">视频</string>
+<string name="photo_video_badge_fmt">▶ %1$s</string>
+<string name="photo_file_missing">文件不存在，可能已被删除</string>
+<string name="photo_video_play_failed">视频播放失败，可能是格式不受支持</string>
     <string name="event_pinned_date_fmt">置顶，%1$s</string>
 
 </resources>

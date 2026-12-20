@@ -25,7 +25,10 @@ interface PhotoDao {
                (SELECT COUNT(*) FROM photos p WHERE p.categoryId = c.categoryId) AS photoCount,
                (SELECT p.fileName FROM photos p
                  WHERE p.categoryId = c.categoryId
-                 ORDER BY p.addedAt DESC, p.photoId DESC LIMIT 1) AS coverFileName
+                 ORDER BY p.addedAt DESC, p.photoId DESC LIMIT 1) AS coverFileName,
+               (SELECT p.mimeType FROM photos p
+                 WHERE p.categoryId = c.categoryId
+                 ORDER BY p.addedAt DESC, p.photoId DESC LIMIT 1) AS coverMimeType
         FROM photo_categories c
         ORDER BY c.sortOrder ASC, c.createAt ASC
         """

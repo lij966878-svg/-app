@@ -32,8 +32,8 @@ import kotlinx.coroutines.launch
 
 /**
  * 某个照片分类下的宫格页：
- *  - 只展示当前分类的照片；
- *  - 右上角 + 一次可选多张（最多 [MAX_PICK] 张）追加到当前分类；
+ *  - 展示当前分类的照片和视频；
+ *  - 右上角 + 一次可选多张照片 / 视频（最多 [MAX_PICK] 个）追加到当前分类；
  *  - 长按照片：移动到其它分类 / 查看 / 删除；
  *  - 右上角菜单：重命名分类 / 删除分类。
  */
@@ -151,7 +151,7 @@ class PhotoGalleryActivity : AppCompatActivity() {
 
     private fun launchPicker() {
         pickLauncher.launch(
-            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
         )
     }
 
@@ -322,13 +322,32 @@ class PhotoGalleryActivity : AppCompatActivity() {
 
             fun bind(photo: PhotoEntity) {
                 val repo = (binding.root.context.applicationContext as App).photoRepository
-                PhotoImageLoader.loadThumb(
-                    imageView = binding.ivPhoto,
-                    key = "grid:${photo.fileName}",
-                    source = repo.fileFor(photo),
-                    thumb = repo.thumbForFileName(photo.fileName),
-                    targetPx = 360
-                )
+                val ctx = binding.root.context
+                if (photo.isVideo) {
+                    PhotoImageLoader.loadThumb(
+                        imageView = binding.ivPhoto,
+                        key = "grid:${photo.fileName}",
+                        source = repo.fileFor(photo),
+                        thumb = repo.thumbForFileName(photo.fileName),
+                        targetPx = 360
+                    )
+                    binding.tvVideoBadge.visibility = View.VISIBLE
+                    val duration = com.opendays.core.PhotoCategoryRules.formatDuration(photo.durationMs)
+                    binding.tvVideoBadge.text = if (duration.isNotEmpty()) {
+                        ctx.getString(R.string.photo_video_badge_fmt, duration)
+                    } else {
+                        ctx.getString(R.string.photo_video_badge)
+                    }
+                } else {
+                    binding.tvVideoBadge.visibility = View.GONE
+                    PhotoImageLoader.loadThumb(
+                        imageView = binding.ivPhoto,
+                        key = "grid:${photo.fileName}",
+                        source = repo.fileFor(photo),
+                        thumb = repo.thumbForFileName(photo.fileName),
+                        targetPx = 360
+                    )
+                }
                 binding.root.setOnClickListener { onClick(photo) }
                 binding.root.setOnLongClickListener {
                     onLongClick(photo)

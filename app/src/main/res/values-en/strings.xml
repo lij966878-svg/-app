@@ -53,7 +53,7 @@
     <string name="photo_category_name_empty">Enter a category name</string>
     <string name="photo_category_name_too_long">Name must be at most %1$d characters</string>
     <string name="photo_category_duplicate">A category with this name already exists</string>
-    <string name="photo_category_count_fmt">%1$d photos</string>
+<string name="photo_category_count_fmt">%1$d items</string>
     <string name="photo_new_category">New category</string>
     <string name="photo_rename_category">Rename category</string>
     <string name="photo_delete_category">Delete category</string>
@@ -62,24 +62,24 @@
     <string name="photo_category_renamed">Category renamed</string>
     <string name="photo_category_deleted">Category deleted</string>
     <string name="photo_category_delete_failed">Failed to delete category</string>
-    <string name="photo_delete_category_confirm">Delete category "%1$s" and its %2$d photos? This cannot be undone.</string>
+<string name="photo_delete_category_confirm">Delete category "%1$s" and its %2$d photos/videos? This cannot be undone.</string>
     <string name="photo_delete_category_confirm_empty">Delete empty category "%1$s"?</string>
-    <string name="photo_gallery_empty_title">No photos in this category</string>
-    <string name="photo_gallery_empty_hint">Tap the button below to pick photos from the system gallery</string>
-    <string name="photo_pick_button">Pick photos</string>
-    <string name="photo_add">Add photos</string>
-    <string name="photo_importing">Adding %1$d photos…</string>
-    <string name="photo_import_done">Added %1$d photos</string>
-    <string name="photo_import_partial">Added %1$d, failed to read %2$d</string>
-    <string name="photo_import_failed">Failed to add photos, please retry</string>
-    <string name="photo_action_view">View photo</string>
+<string name="photo_gallery_empty_title">Nothing in this category yet</string>
+<string name="photo_gallery_empty_hint">Tap the button below to pick photos or videos from the system gallery</string>
+<string name="photo_pick_button">Pick photos/videos</string>
+<string name="photo_add">Add photos/videos</string>
+<string name="photo_importing">Adding %1$d items…</string>
+<string name="photo_import_done">Added %1$d items</string>
+<string name="photo_import_partial">Added %1$d, failed to read %2$d</string>
+<string name="photo_import_failed">Failed to add, please retry</string>
+<string name="photo_action_view">View</string>
     <string name="photo_action_move">Move to another category</string>
-    <string name="photo_action_delete">Delete photo</string>
+<string name="photo_action_delete">Delete</string>
     <string name="photo_move_title">Move to category</string>
     <string name="photo_move_no_target">No other categories yet. Create one first.</string>
     <string name="photo_moved">Moved to "%1$s"</string>
-    <string name="photo_delete_confirm">Delete this photo from the app? This cannot be undone.</string>
-    <string name="photo_viewer_title">View photo</string>
+<string name="photo_delete_confirm">Delete this file from the app? This cannot be undone.</string>
+<string name="photo_viewer_title">View</string>
     <string name="photo_meta_added">Added %1$s</string>
 
 
@@ -99,11 +99,16 @@
     <string name="day_unit">days</string>
 
     <!-- Photos direction C -->
-    <string name="photo_categories_subtitle">Organized by category. Tap one to open.</string>
-    <string name="photo_category_count_short_fmt">%1$d</string>
-    <string name="photo_gallery_hint">Long-press a photo to move or delete. Up to 100 at a time from the top right.</string>
+<string name="photo_categories_subtitle">Organized by category. Tap one to open.</string>
+<string name="photo_category_count_short_fmt">%1$d</string>
+<string name="photo_gallery_hint">Long-press an item to move or delete. Up to 100 photos/videos at a time from the top right.</string>
     <string name="photo_add_symbol">+</string>
-    <string name="photo_category_cover_desc">%1$s, %2$d photos</string>
+<string name="photo_category_cover_desc">%1$s, %2$d items</string>
+<string name="photo_category_cover_video_desc">%1$s, %2$d items, video</string>
+<string name="photo_video_badge">Video</string>
+<string name="photo_video_badge_fmt">▶ %1$s</string>
+<string name="photo_file_missing">File not found; it may have been deleted</string>
+<string name="photo_video_play_failed">Video failed to play; the format may be unsupported</string>
     <string name="event_pinned_date_fmt">Pinned, %1$s</string>
 
 </resources>

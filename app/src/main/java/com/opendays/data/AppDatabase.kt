@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 @Database(
     entities = [EventEntity::class, CategoryEntity::class, PhotoCategoryEntity::class, PhotoEntity::class],
-    version = 2,
+    version = 3,
     // 开启 schema 导出：每次改字段都会在 app/schemas/ 下生成一份 JSON 快照，
     // 迁移测试（MigrationTestHelper）靠它比对，也是「数据不丢」的凭证。
     exportSchema = true

@@ -76,8 +76,21 @@ object Migrations {
         }
     }
 
+    /**
+     * v2 → v3：照片表增加媒体类型与视频时长，支持同一分类里保存照片和视频。
+     *
+     * 旧记录默认按图片处理（mediaType='image', durationMs=0），文件不需要迁移。
+     */
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `photos` ADD COLUMN `mediaType` TEXT NOT NULL DEFAULT 'image'")
+            db.execSQL("ALTER TABLE `photos` ADD COLUMN `durationMs` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     /** 全部迁移，按顺序登记 */
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
+        MIGRATION_2_3,
     )
 }

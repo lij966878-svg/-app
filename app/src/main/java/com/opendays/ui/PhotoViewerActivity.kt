@@ -2,8 +2,12 @@ package com.opendays.ui
 
 import android.content.Context
 import android.content.Intent
+import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Bundle
 import android.view.MenuItem
+import android.view.View
+import android.widget.MediaController
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.opendays.App
@@ -15,7 +19,9 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 照片大图查看页：全屏黑底 + 原图（按屏幕尺寸采样解码）。
+ * 照片/视频查看页：全屏黑底。
+ *  - 图片：按屏幕尺寸采样解码后显示；
+ *  - 视频：应用内 VideoView 播放（带播放控制条），不会跳出到其它应用。
  */
 class PhotoViewerActivity : AppCompatActivity() {
 
@@ -37,6 +43,7 @@ class PhotoViewerActivity : AppCompatActivity() {
 
         val photoId = intent.getStringExtra(EXTRA_PHOTO_ID).orEmpty()
         val fileName = intent.getStringExtra(EXTRA_FILE_NAME).orEmpty()
+        val mime = intent.getStringExtra(EXTRA_MIME).orEmpty()
 
         val metrics = resources.displayMetrics
         val targetPx = maxOf(metrics.widthPixels, metrics.heightPixels).coerceAtLeast(1080)
@@ -48,13 +55,28 @@ class PhotoViewerActivity : AppCompatActivity() {
                 finish()
                 return@launch
             }
-            PhotoImageLoader.loadFull(
-                imageView = binding.ivFull,
-                key = "full:$realName",
-                source = repository.fileForName(realName),
-                targetPx = targetPx
-            )
-            binding.progressViewer.visibility = android.view.View.GONE
+            val mediaMime = photo?.mimeType ?: mime
+            val isVideo = photo?.isVideo == true ||
+                (mediaMime.isNotBlank() && mediaMime.startsWith("video"))
+            val file = repository.fileForName(realName)
+            if (!file.exists()) {
+                binding.progressViewer.visibility = View.GONE
+                binding.ivFull.visibility = View.GONE
+                binding.tvPhotoMeta.text = getString(R.string.photo_file_missing)
+                return@launch
+            }
+            if (isVideo) {
+                playVideo(file)
+            } else {
+                binding.videoPlayer.visibility = View.GONE
+                PhotoImageLoader.loadFull(
+                    imageView = binding.ivFull,
+                    key = "full:$realName",
+                    source = file,
+                    targetPx = targetPx
+                )
+                binding.progressViewer.visibility = View.GONE
+            }
 
             if (photo != null) {
                 val date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
@@ -72,6 +94,43 @@ class PhotoViewerActivity : AppCompatActivity() {
                 ).filter { it.isNotBlank() }.joinToString(" · ")
             }
         }
+    }
+
+    private fun playVideo(file: java.io.File) {
+        if (!file.exists()) {
+            binding.progressViewer.visibility = View.GONE
+            binding.tvPhotoMeta.text = getString(R.string.photo_file_missing)
+            return
+        }
+        binding.ivFull.visibility = View.GONE
+        binding.videoPlayer.visibility = View.VISIBLE
+        val controller = MediaController(this)
+        controller.setAnchorView(binding.videoPlayer)
+        binding.videoPlayer.setMediaController(controller)
+        binding.videoPlayer.setOnPreparedListener { mp: MediaPlayer ->
+            binding.progressViewer.visibility = View.GONE
+            mp.isLooping = false
+            binding.videoPlayer.start()
+        }
+        binding.videoPlayer.setOnErrorListener { _, _, _ ->
+            binding.progressViewer.visibility = View.GONE
+            binding.tvPhotoMeta.text = getString(R.string.photo_video_play_failed)
+            true
+        }
+        binding.videoPlayer.setVideoURI(Uri.fromFile(file))
+        binding.videoPlayer.requestFocus()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (binding.videoPlayer.visibility == View.VISIBLE) {
+            runCatching { binding.videoPlayer.pause() }
+        }
+    }
+
+    override fun onDestroy() {
+        runCatching { binding.videoPlayer.stopPlayback() }
+        super.onDestroy()
     }
 
     override fun onSupportNavigateUp(): Boolean {

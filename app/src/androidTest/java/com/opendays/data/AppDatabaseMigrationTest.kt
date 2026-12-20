@@ -80,6 +80,36 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    /** v2 → v3：照片表新增媒体类型/时长字段，旧照片按图片处理且数据不丢 */
+    @Test
+    fun migrate2To3_keepsPhotosAsImages() {
+        helper.createDatabase(DB_NAME, 2).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO photos
+                    (photoId, categoryId, fileName, mimeType, width, height,
+                     sizeBytes, addedAt, sortOrder)
+                VALUES
+                    ('p-1', 'photo_default_selfie', 'p-1.jpg', 'image/jpeg', 100, 200,
+                     12345, 1700000000000, 0)
+                """.trimIndent()
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            DB_NAME, 3, true, Migrations.MIGRATION_2_3
+        ).use { db ->
+            db.query(
+                "SELECT mediaType, durationMs, fileName FROM photos WHERE photoId = 'p-1'"
+            ).use { c ->
+                org.junit.Assert.assertTrue(c.moveToFirst())
+                org.junit.Assert.assertEquals("image", c.getString(0))
+                org.junit.Assert.assertEquals(0L, c.getLong(1))
+                org.junit.Assert.assertEquals("p-1.jpg", c.getString(2))
+            }
+        }
+    }
+
     /*
      * ============================================================
      * 新增迁移时，取消注释并改成实际的版本号

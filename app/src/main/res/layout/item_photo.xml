@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 方向C 相册抽屉：宫格照片格子（3 列，小圆角，无阴影） -->
+<!-- 方向C 相册抽屉：宫格媒体格子（3 列，小圆角，无阴影）；视频右下角带时长/播放角标 -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cardPhoto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -20,4 +21,22 @@
         android:layout_height="wrap_content"
         android:contentDescription="@null"
         android:scaleType="centerCrop" />
+
+    <TextView
+        android:id="@+id/tvVideoBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="4dp"
+        android:background="@drawable/bg_photo_count_pill"
+        android:includeFontPadding="false"
+        android:paddingStart="5dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="5dp"
+        android:paddingBottom="2dp"
+        android:textColor="@color/photo_count_ink"
+        android:textSize="10sp"
+        android:visibility="gone"
+        tools:text="0:12"
+        tools:visibility="visible" />
 </com.google.android.material.card.MaterialCardView>

@@ -62,4 +62,34 @@ class PhotoCategoryRulesTest {
         assertEquals("image/png", PhotoCategoryRules.normalizeMime("application/octet-stream", "png"))
         assertTrue(PhotoCategoryRules.normalizeMime(null, "jpg").startsWith("image/"))
     }
+
+    @Test
+    fun `视频MIME推断扩展名与类型`() {
+        assertEquals("mp4", PhotoCategoryRules.extensionFor("video/mp4", null))
+        assertEquals("mov", PhotoCategoryRules.extensionFor("video/quicktime", null))
+        assertEquals("webm", PhotoCategoryRules.extensionFor("video/webm", null))
+        assertTrue(PhotoCategoryRules.isVideo("video/mp4", null))
+        assertTrue(PhotoCategoryRules.isVideo(null, "clip.MOV"))
+        assertTrue(PhotoCategoryRules.isVideo(null, "movie.mp4"))
+        assertEquals("video", PhotoCategoryRules.mediaTypeFor("video/mp4", null))
+        assertEquals("image", PhotoCategoryRules.mediaTypeFor("image/jpeg", null))
+    }
+
+    @Test
+    fun `视频MIME规范化`() {
+        assertEquals("video/mp4", PhotoCategoryRules.normalizeMime("video/mp4", "mp4"))
+        assertEquals("video/quicktime", PhotoCategoryRules.normalizeMime("application/octet-stream", "mov"))
+        assertEquals("video/webm", PhotoCategoryRules.normalizeMime(null, "webm"))
+        assertTrue(PhotoCategoryRules.normalizeMime(null, "mp4").startsWith("video/"))
+    }
+
+    @Test
+    fun `视频时长格式化`() {
+        assertEquals("", PhotoCategoryRules.formatDuration(0L))
+        assertEquals("00:00", PhotoCategoryRules.formatDuration(500L))
+        assertEquals("00:05", PhotoCategoryRules.formatDuration(5_000L))
+        assertEquals("01:05", PhotoCategoryRules.formatDuration(65_000L))
+        assertEquals("1:02:03", PhotoCategoryRules.formatDuration(3_723_000L))
+        assertEquals("", PhotoCategoryRules.formatDuration(-1L))
+    }
 }

@@ -65,8 +65,23 @@ data class PhotoEntity(
     val addedAt: Long = System.currentTimeMillis(),
 
     @ColumnInfo(name = "sortOrder")
-    val sortOrder: Int = 0
-)
+    val sortOrder: Int = 0,
+
+    /** 媒体类型：image / video */
+    @ColumnInfo(name = "mediaType")
+    val mediaType: String = MEDIA_TYPE_IMAGE,
+
+    /** 视频时长（毫秒）；图片为 0 */
+    @ColumnInfo(name = "durationMs")
+    val durationMs: Long = 0L
+) {
+    val isVideo: Boolean get() = mediaType == MEDIA_TYPE_VIDEO
+
+    companion object {
+        const val MEDIA_TYPE_IMAGE = "image"
+        const val MEDIA_TYPE_VIDEO = "video"
+    }
+}
 
 /** 照片首页的分类卡片数据：分类 + 照片数量 + 封面（最新一张） */
 data class PhotoCategorySummary(
@@ -75,5 +90,6 @@ data class PhotoCategorySummary(
     @ColumnInfo(name = "sortOrder") val sortOrder: Int,
     @ColumnInfo(name = "createAt") val createAt: Long,
     @ColumnInfo(name = "photoCount") val photoCount: Int,
-    @ColumnInfo(name = "coverFileName") val coverFileName: String?
+    @ColumnInfo(name = "coverFileName") val coverFileName: String?,
+    @ColumnInfo(name = "coverMimeType") val coverMimeType: String? = null
 )
