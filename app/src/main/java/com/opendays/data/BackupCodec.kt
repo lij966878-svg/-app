@@ -173,7 +173,9 @@ object BackupCodec {
         @SerializedName("isAccurateDate") var isAccurateDate: Boolean? = null,
         @SerializedName("timezoneName") var timezoneName: String? = null,
         @SerializedName("timezoneOffset") var timezoneOffset: Int? = null,
-        @SerializedName("sortOrder") var sortOrder: Int? = null
+        @SerializedName("sortOrder") var sortOrder: Int? = null,
+        /** 仅在日历显示、不进入倒数日；旧备份没有该字段时按 false 处理 */
+        @SerializedName("calendarOnly") var calendarOnly: Boolean? = null
     )
 
     // =====================================================================
@@ -211,7 +213,8 @@ object BackupCodec {
         isAccurateDate = isAccurateDate,
         timezoneName = timezoneName,
         timezoneOffset = timezoneOffset,
-        sortOrder = sortOrder
+        sortOrder = sortOrder,
+        calendarOnly = calendarOnly
     )
 
     // =====================================================================
@@ -283,7 +286,8 @@ object BackupCodec {
             isAccurateDate = isAccurateDate ?: true,
             timezoneName = timezoneName?.takeIf { it.isNotBlank() },
             timezoneOffset = timezoneOffset ?: 0,
-            sortOrder = sortOrder ?: 0
+            sortOrder = sortOrder ?: 0,
+            calendarOnly = calendarOnly ?: false
         )
     }
 }

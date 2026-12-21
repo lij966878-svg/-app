@@ -110,6 +110,35 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    /** v3 → v4：事件表增加 calendarOnly 字段，旧事件默认为倒数日事件（0），数据不丢 */
+    @Test
+    fun migrate3To4_keepsEventsAsCountdownEvents() {
+        helper.createDatabase(DB_NAME, 3).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO events
+                    (eventId, name, dueDate, dueDateString, createAt, lastModified,
+                     hasEndDate, inTrash, lunarCalendar, alwaysOnTop, unStar,
+                     repeatType, interval, isPrecise, preciseTimeOffset,
+                     includeDueDate, isAccurateDate, timezoneOffset, sortOrder)
+                VALUES
+                    ('test-1', '测试事件', 1790000000000, '2026-09-21', 1790000000000, 1790000000000,
+                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0)
+                """.trimIndent()
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            DB_NAME, 4, true, Migrations.MIGRATION_3_4
+        ).use { db ->
+            db.query("SELECT name, calendarOnly FROM events WHERE eventId = 'test-1'").use { c ->
+                org.junit.Assert.assertTrue(c.moveToFirst())
+                org.junit.Assert.assertEquals("测试事件", c.getString(0))
+                org.junit.Assert.assertEquals(0, c.getInt(1))
+            }
+        }
+    }
+
     /*
      * ============================================================
      * 新增迁移时，取消注释并改成实际的版本号

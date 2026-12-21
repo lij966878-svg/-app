@@ -4,6 +4,8 @@ import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ListAdapter
@@ -80,8 +82,8 @@ class CalendarMonthAdapter(
                     binding.tvDay.text = ""
                     binding.tvLunar.text = ""
                     binding.tvWeekend.visibility = View.GONE
-                    binding.tvTag1.visibility = View.GONE
-                    binding.tvTag2.visibility = View.GONE
+                    binding.tagContainer.visibility = View.GONE
+                    binding.tagContainer.removeAllViews()
                     binding.tvDay.setTypeface(null, Typeface.NORMAL)
                     binding.root.setOnClickListener(null)
                     binding.root.isClickable = false
@@ -89,6 +91,7 @@ class CalendarMonthAdapter(
                 }
 
                 binding.root.isClickable = true
+                binding.tagContainer.visibility = View.VISIBLE
                 binding.tvDay.text = item.day.toString()
                 binding.tvLunar.text = item.lunarText
 
@@ -109,27 +112,36 @@ class CalendarMonthAdapter(
                     binding.tvWeekend.visibility = View.GONE
                 }
 
-                // 节日 / 事件胶囊
-                bindTag(binding.tvTag1, item.tags.getOrNull(0))
-                bindTag(binding.tvTag2, item.tags.getOrNull(1))
+                // 节日 / 节气 / 事件胶囊：全部按顺序自上而下排列（同一天多个事件时后加的在下面）
+                bindTags(binding.tagContainer, item.tags)
 
                 binding.root.setOnClickListener { onDayClick(item) }
             }
 
-            private fun bindTag(view: android.widget.TextView, tag: CalendarViewModel.TagUi?) {
-                if (tag == null) {
-                    view.visibility = View.GONE
-                    return
+            private fun bindTags(container: LinearLayout, tags: List<CalendarViewModel.TagUi>) {
+                val inflater = LayoutInflater.from(container.context)
+                // 复用已有子 View，避免滚动时频繁 inflate
+                while (container.childCount > tags.size) {
+                    container.removeViewAt(container.childCount - 1)
                 }
-                view.visibility = View.VISIBLE
-                view.text = tag.text
-                view.setBackgroundResource(
-                    if (tag.style == CalendarViewModel.TagStyle.ORANGE) {
-                        com.opendays.R.drawable.bg_calendar_tag_orange
-                    } else {
-                        com.opendays.R.drawable.bg_calendar_tag_blue
-                    }
-                )
+                while (container.childCount < tags.size) {
+                    val view = inflater.inflate(
+                        com.opendays.R.layout.view_calendar_tag, container, false
+                    ) as TextView
+                    container.addView(view)
+                }
+                tags.forEachIndexed { index, tag ->
+                    val view = container.getChildAt(index) as TextView
+                    view.visibility = View.VISIBLE
+                    view.text = tag.text
+                    view.setBackgroundResource(
+                        if (tag.style == CalendarViewModel.TagStyle.ORANGE) {
+                            com.opendays.R.drawable.bg_calendar_tag_orange
+                        } else {
+                            com.opendays.R.drawable.bg_calendar_tag_blue
+                        }
+                    )
+                }
             }
         }
 
@@ -189,8 +201,8 @@ class CalendarAdapter(
             binding.tvWeekend.visibility =
                 if (item.weekendText != null) View.VISIBLE else View.GONE
             binding.tvWeekend.text = item.weekendText.orEmpty()
-            binding.tvTag1.visibility = View.GONE
-            binding.tvTag2.visibility = View.GONE
+            binding.tagContainer.visibility = View.GONE
+            binding.tagContainer.removeAllViews()
             binding.root.setOnClickListener { onClick(item) }
         }
     }

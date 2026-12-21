@@ -188,8 +188,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         today: Calendar
     ): MainUiState {
         // 一次发射只取一次「今天」，避免跨零点时同一屏内前后不一致
-        val categories = buildCategories(events)
-        val visible = if (categoryId == null) events else events.filter { it.categoryId == categoryId }
+        // 倒数日页面/小组件都只处理倒数日事件：仅在日历里创建的事件不在这里显示
+        val countdownEvents = events.filterNot { it.calendarOnly }
+        val categories = buildCategories(countdownEvents)
+        val visible = if (categoryId == null) countdownEvents else countdownEvents.filter { it.categoryId == categoryId }
         val rows = visible.map { it.toRow(today) }.sortedWith(ROW_ORDER)
             .mapIndexed { index, row -> row.copy(position = index + 1) }
 

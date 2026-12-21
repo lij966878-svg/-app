@@ -19,11 +19,22 @@ interface EventDao {
     /**
      * 观察回收站外的事件列表。
      *
-     * 对应原版首页列表：置顶事件永远在最前，其次按用户拖动得到的 `sortOrder`，
+     * 对应原版首页列表（倒数日）：置顶事件永远在最前，其次按用户拖动得到的 `sortOrder`，
      * 最后按目标日期升序（越近的越靠前）。
+     *
+     * 只包含倒数日事件：`calendarOnly = 1`（仅在日历显示）的事件不出现在倒数日列表、
+     * 小组件、提醒与节日页「已加入」判断中。
+     */
+    @Query("SELECT * FROM events WHERE inTrash = 0 AND calendarOnly = 0 ORDER BY alwaysOnTop DESC, sortOrder ASC, dueDate ASC")
+    fun observeActive(): Flow<List<EventEntity>>
+
+    /**
+     * 观察全部未删除事件（倒数日事件 + 仅在日历显示的事件），供日历页与管理日历事件使用。
+     *
+     * 排序与 [observeActive] 一致。
      */
     @Query("SELECT * FROM events WHERE inTrash = 0 ORDER BY alwaysOnTop DESC, sortOrder ASC, dueDate ASC")
-    fun observeActive(): Flow<List<EventEntity>>
+    fun observeCalendarActive(): Flow<List<EventEntity>>
 
     /**
      * 观察回收站列表 —— 对应原版「最近删除」，按删除时间倒序（刚删的排最前）。
@@ -45,7 +56,7 @@ interface EventDao {
      *
      * 对应原版分类页 / 侧栏「点分类筛选列表」的行为。
      */
-    @Query("SELECT * FROM events WHERE categoryId = :categoryId AND inTrash = 0 ORDER BY dueDate ASC")
+    @Query("SELECT * FROM events WHERE categoryId = :categoryId AND inTrash = 0 AND calendarOnly = 0 ORDER BY dueDate ASC")
     fun observeByCategory(categoryId: String): Flow<List<EventEntity>>
 
     /**
@@ -110,12 +121,18 @@ interface EventDao {
     suspend fun setOnTop(id: String, onTop: Boolean)
 
     /**
-     * 全部「未删除」事件（一次性快照，不是 Flow）。
+     * 全部「未删除」的倒数日事件（一次性快照，不是 Flow）。
      *
      * 对应原版导出前先 `findAll()` 取快照的写法。
      */
-    @Query("SELECT * FROM events WHERE inTrash = 0")
+    @Query("SELECT * FROM events WHERE inTrash = 0 AND calendarOnly = 0")
     suspend fun allActive(): List<EventEntity>
+
+    /**
+     * 全部「未删除」事件（含仅在日历显示的事件），供日历相关的一次性快照使用。
+     */
+    @Query("SELECT * FROM events WHERE inTrash = 0")
+    suspend fun allCalendarActive(): List<EventEntity>
 
     /**
      * 全部事件，**包含回收站**。

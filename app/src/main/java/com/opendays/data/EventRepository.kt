@@ -25,14 +25,24 @@ class EventRepository(
     // =====================================================================
 
     /**
-     * 首页/列表页数据流：置顶 → 手动排序 → 目标日期，已排除回收站。
+     * 倒数日列表数据流：置顶 → 手动排序 → 目标日期，已排除回收站与「仅在日历显示」的事件。
      *
      * 对应原版首页 `DateListFragment` 的数据源。
      */
     fun observeActive(): Flow<List<EventEntity>> = eventDao.observeActive()
 
-    /** 当前活跃事件的一次性快照（写入判重等场景用） */
+    /**
+     * 日历使用的数据流：全部未删除事件（倒数日事件 + 仅在日历显示的事件）。
+     *
+     * 在倒数日建的事件一定在这里；在日历里建的事件也在这里，但不会出现在 [observeActive]。
+     */
+    fun observeCalendarActive(): Flow<List<EventEntity>> = eventDao.observeCalendarActive()
+
+    /** 当前活跃的倒数日事件一次性快照（节日页「已加入」判断等场景用） */
     suspend fun activeSnapshot(): List<EventEntity> = eventDao.allActive()
+
+    /** 当前全部未删除事件的一次性快照（含仅在日历显示的事件，用于日历视图与判重） */
+    suspend fun calendarSnapshot(): List<EventEntity> = eventDao.allCalendarActive()
 
     /**
      * 回收站数据流，按删除时间倒序。

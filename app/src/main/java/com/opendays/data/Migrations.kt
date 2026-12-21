@@ -88,9 +88,21 @@ object Migrations {
         }
     }
 
+    /**
+     * v3 → v4：事件表增加「仅在日历显示」标记。
+     *
+     * 旧事件默认 calendarOnly = 0（倒数日事件，同时显示在日历中），升级后行为不变、数据不丢。
+     */
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `events` ADD COLUMN `calendarOnly` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     /** 全部迁移，按顺序登记 */
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
+        MIGRATION_3_4,
     )
 }

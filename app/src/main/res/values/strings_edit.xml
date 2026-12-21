@@ -31,6 +31,8 @@
     <string name="edit_label_precise">精确时间</string>
     <string name="edit_label_include_due">包含当天</string>
     <string name="edit_label_always_on_top">置顶</string>
+    <string name="edit_label_calendar_only">仅在日历中显示</string>
+    <string name="edit_hint_calendar_only">不进入倒数日列表和提醒，只在日历里显示</string>
     <string name="edit_label_date_style">日期格式</string>
     <string name="edit_label_preview">预览</string>
     <string name="edit_value_unset">未选择</string>

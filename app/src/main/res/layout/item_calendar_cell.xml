@@ -3,12 +3,13 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cellRoot"
     android:layout_width="match_parent"
-    android:layout_height="86dp"
+    android:layout_height="wrap_content"
+    android:minHeight="86dp"
     android:background="@drawable/bg_calendar_cell"
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:paddingTop="6dp"
-    android:paddingBottom="3dp">
+    android:paddingBottom="4dp">
 
     <TextView
         android:id="@+id/tvDay"
@@ -46,13 +47,12 @@
         android:visibility="gone"
         tools:text="星期六" />
 
-    <TextView
-        android:id="@+id/tvTag1"
-        style="@style/CalendarCellTag"
-        android:layout_marginTop="2dp" />
-
-    <TextView
-        android:id="@+id/tvTag2"
-        style="@style/CalendarCellTag"
-        android:layout_marginTop="2dp" />
+    <!-- 节日 / 节气 / 事件胶囊，自上而下依次排列：同一天多个事件时后加的在下面 -->
+    <LinearLayout
+        android:id="@+id/tagContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical" />
 </LinearLayout>

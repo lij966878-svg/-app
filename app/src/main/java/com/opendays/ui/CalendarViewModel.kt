@@ -76,7 +76,15 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val solarFestival: String?,
         val lunarFestival: String?,
         val termFestival: String?,
-        val events: List<String>
+        val events: List<DayEventUi>
+    )
+
+    /** 某天详情弹窗里的一条用户事件（可点击编辑 / 删除） */
+    data class DayEventUi(
+        val eventId: String,
+        val name: String,
+        /** true = 仅在日历显示（不进倒数日） */
+        val calendarOnly: Boolean = false
     )
 
     data class CalendarUiState(
@@ -92,7 +100,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     val uiState: StateFlow<CalendarUiState> =
         combine(
             cursor,
-            repository.observeActive(),
+            // 日历显示全部未删除事件：倒数日事件 + 仅在日历显示的事件
+            repository.observeCalendarActive(),
             reloadTick,
             todayStart
         ) { cur, events, _, dayStartMillis ->
@@ -144,7 +153,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
 
     /** 某天详情（点击格子时弹窗展示） */
     suspend fun dayDetail(year: Int, month: Int, day: Int): DayDetailUi {
-        val events = repository.observeActive().first()
+        // 日历显示全部未删除事件：倒数日事件 + 仅在日历显示的事件
+        val events = repository.observeCalendarActive().first()
         val cal = Calendar.getInstance().apply {
             clear()
             set(year, month - 1, day)
@@ -153,14 +163,17 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val lunar = LunarCalendar.from(cal)
         val today = DayTicker.toCalendar(todayStart.value)
         val visible = filterEvents(events, today)
-        val names = visible.filter { entity ->
-            val due = entity.dueCalendar()
-            when {
-                entity.repeat == RepeatResolver.RepeatType.NONE ->
-                    DateHelper.daysBetween(due, cal) == 0L
-                else -> occurrencesContain(entity, due, cal, CalendarPrefs.filterRepeat(this@CalendarViewModel.getApplication()))
+        val dayEvents = visible
+            .sortedWith(EVENT_DISPLAY_ORDER)
+            .filter { entity ->
+                val due = entity.dueCalendar()
+                when {
+                    entity.repeat == RepeatResolver.RepeatType.NONE ->
+                        DateHelper.daysBetween(due, cal) == 0L
+                    else -> occurrencesContain(entity, due, cal, CalendarPrefs.filterRepeat(this@CalendarViewModel.getApplication()))
+                }
             }
-        }.map { it.name }.distinctBy { Holidays.canonicalName(it) }
+            .map { DayEventUi(eventId = it.eventId, name = it.name, calendarOnly = it.calendarOnly) }
 
         return DayDetailUi(
             dateLabel = String.format(
@@ -171,9 +184,16 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             solarFestival = Holidays.solarNameOf(cal),
             lunarFestival = Holidays.lunarNameOf(cal),
             termFestival = Holidays.termNameOf(cal),
-            // 内置节日 / 节气已在上面的专属行展示，这里只列用户事件，避免重复
-            events = names
+            // 内置节日 / 节气已在上面的专属行展示，这里只列用户事件（同一天多个事件全部列出）
+            events = dayEvents
         )
+    }
+
+    /** 删除（移到回收站）一条日历里的事件；成功后 Room 流会自动刷新日历 */
+    fun moveEventToTrash(eventId: String) {
+        viewModelScope.launch {
+            runCatching { repository.moveToTrash(eventId) }
+        }
     }
 
     // ------------------------------------------------------------------
@@ -262,14 +282,23 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val start = grid.cells.first().date
         val end = grid.cells.last().date
 
-        // 每个事件的发生日 map：key=dayKey, value=事件名列表 + 是否已过
-        val dayEvents = HashMap<String, MutableList<Pair<String, Boolean>>>()
+        /** 某个事件在某天的展示项：eventId 唯一（同名事件也各自保留）、名称、是否已过 */
+        data class DayEvent(
+            val eventId: String,
+            val name: String,
+            val passed: Boolean,
+            val calendarOnly: Boolean
+        )
+
+        // 每个事件的发生日 map：key=dayKey, value=当天的事件列表（按事件创建顺序排列）
+        val dayEvents = HashMap<String, MutableList<DayEvent>>()
         val dayMilestones = HashMap<String, MutableList<String>>()
 
         // daysBetween(day, today) = today - day：结果 > 0 说明这一天已经过去
         fun isPassed(day: Calendar): Boolean = DateHelper.daysBetween(day, today) > 0
 
-        events.forEach { e ->
+        // 同一天多个事件：先创建的在上，后添加的在下（稳定排序）
+        events.sortedWith(EVENT_DISPLAY_ORDER).forEach { e ->
             val due = e.dueCalendar()
             DateHelper.zeroTime(due)
             val duePassed = isPassed(due)
@@ -279,7 +308,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                     DateHelper.daysBetween(due, end) >= 0
                 ) {
                     dayEvents.getOrPut(Occurrences.dayKey(due)) { ArrayList() }
-                        .add(e.name to duePassed)
+                        .add(DayEvent(e.eventId, e.name, duePassed, e.calendarOnly))
                 }
             } else {
                 if (fRepeat) {
@@ -292,13 +321,13 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                         to = end
                     ).forEach { day ->
                         dayEvents.getOrPut(Occurrences.dayKey(day)) { ArrayList() }
-                            .add(e.name to isPassed(day))
+                            .add(DayEvent(e.eventId, e.name, isPassed(day), e.calendarOnly))
                     }
                 } else if (fTarget && DateHelper.daysBetween(start, due) >= 0 &&
                     DateHelper.daysBetween(due, end) >= 0
                 ) {
                     dayEvents.getOrPut(Occurrences.dayKey(due)) { ArrayList() }
-                        .add(e.name to duePassed)
+                        .add(DayEvent(e.eventId, e.name, duePassed, e.calendarOnly))
                 }
             }
 
@@ -325,16 +354,27 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             val key = Occurrences.dayKey(c.date)
             val tags = ArrayList<TagUi>()
             val seen = HashSet<String>()
-            fun push(text: String, style: TagStyle) {
+            fun push(text: String, style: TagStyle, dedupeKey: String = Holidays.canonicalName(text)) {
                 // 同一个格子里同名标签只显示一次（节日 + 同名用户事件、重复事件）
-                if (seen.add(Holidays.canonicalName(text))) {
+                if (seen.add(dedupeKey)) {
                     tags.add(TagUi(text, style))
                 }
             }
-            // 节日 / 节气标签优先：阳历节日、农历节日、节气可同时出现（如父亲节 + 夏至）
-            Holidays.cellNamesOf(c.date).forEach { push(it, TagStyle.BLUE) }
-            dayEvents[key]?.forEach { (name, passed) ->
-                push(name, if (passed) TagStyle.ORANGE else TagStyle.BLUE)
+            val eventsToday = dayEvents[key].orEmpty()
+            val eventNameKeys = eventsToday.map { Holidays.canonicalName(it.name) }.toSet()
+            // 节日 / 节气标签：阳历节日、农历节日、节气可同时出现（如父亲节 + 夏至）；
+            // 若当天用户已有同名事件，由下面的事件标签代表，不再重复放一枚内置节日标签。
+            Holidays.cellNamesOf(c.date)
+                .filterNot { Holidays.canonicalName(it) in eventNameKeys }
+                .forEach { push(it, TagStyle.BLUE) }
+            // 用户事件全部保留、不再截断：同一天多个事件按添加顺序依次显示在下面（后加的在下方）；
+            // 每个事件用自己的 eventId 去重，同名但不同的两个事件也会各占一行。
+            eventsToday.forEach { event ->
+                push(
+                    event.name,
+                    if (event.passed) TagStyle.ORANGE else TagStyle.BLUE,
+                    dedupeKey = "event:${event.eventId}"
+                )
             }
             dayMilestones[key]?.forEach { text ->
                 push(text, TagStyle.BLUE)
@@ -352,7 +392,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                 isToday = c.isToday,
                 lunarText = c.lunarText,
                 weekendText = if (c.inCurrentMonth) weekend else null,
-                tags = tags.take(2)
+                tags = tags
             )
         }
 
@@ -377,6 +417,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         const val STOP_TIMEOUT = 5_000L
         const val MONTHS_BEFORE = 6
         const val MONTHS_AFTER = 18
+        /** 同一天多个事件的展示顺序：先创建的在上，后添加的在下 */
+        val EVENT_DISPLAY_ORDER: Comparator<EventEntity> =
+            compareBy<EventEntity> { it.createAt }.thenBy { it.eventId }
         /** 当前月份在列表中的下标，供界面初始定位 */
         const val CURRENT_INDEX = MONTHS_BEFORE
         val MONTH_EN = arrayOf(

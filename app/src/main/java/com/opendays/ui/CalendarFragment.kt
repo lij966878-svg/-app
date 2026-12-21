@@ -4,7 +4,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.graphics.Typeface
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -12,9 +17,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.color.MaterialColors
 import com.opendays.R
 import com.opendays.databinding.ActivityCalendarBinding
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 /**
  * 日历页（底部导航内的页面，不再单独开 Activity）。
@@ -171,33 +178,117 @@ class CalendarFragment : Fragment() {
     private fun showDayDetail(cell: CalendarViewModel.CellUi) {
         viewLifecycleOwner.lifecycleScope.launch {
             val detail = viewModel.dayDetail(cell.year, cell.month, cell.day)
-            val message = buildString {
-                append(detail.dateLabel).append("\n")
-                append(detail.lunarLabel).append("\n")
-                detail.solarFestival?.let {
-                    append(getString(R.string.calendar_day_dialog_solar, it)).append("\n")
-                }
-                detail.lunarFestival?.let {
-                    append(getString(R.string.calendar_day_dialog_lunar, it)).append("\n")
-                }
-                detail.termFestival?.let {
-                    append(getString(R.string.calendar_day_dialog_term, it)).append("\n")
-                }
-                append("\n")
-                if (detail.events.isEmpty()) {
-                    append(getString(R.string.calendar_day_dialog_no_events))
-                } else {
-                    append(getString(R.string.calendar_day_dialog_events, detail.events.joinToString("、")))
-                }
-            }
             val ctx = requireContext()
-            MaterialAlertDialogBuilder(ctx)
+            val density = resources.displayMetrics.density
+            fun dp(value: Int): Int = (value * density).toInt()
+            val onSurface = MaterialColors.getColor(
+                ctx, com.google.android.material.R.attr.colorOnSurface, 0xFF333333.toInt()
+            )
+            val onSurfaceVariant = MaterialColors.getColor(
+                ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888.toInt()
+            )
+            val accent = MaterialColors.getColor(
+                ctx, com.google.android.material.R.attr.colorPrimary, 0xFF3B8DE8.toInt()
+            )
+
+            // 自定义内容：日期/农历/节日/节气若干行 + 可点击的事件列表
+            val container = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(24), dp(8), dp(24), dp(8))
+            }
+            fun addLine(text: String, color: Int, sizeSp: Float, bold: Boolean = false): TextView {
+                val tv = TextView(ctx).apply {
+                    this.text = text
+                    setTextColor(color)
+                    textSize = sizeSp
+                    if (bold) setTypeface(typeface, Typeface.BOLD)
+                    setPadding(0, dp(2), 0, dp(2))
+                }
+                container.addView(tv)
+                return tv
+            }
+
+            addLine(detail.dateLabel, onSurface, 16f, bold = true)
+            addLine(detail.lunarLabel, onSurfaceVariant, 13f)
+            detail.solarFestival?.let {
+                addLine(getString(R.string.calendar_day_dialog_solar, it), onSurfaceVariant, 13f)
+            }
+            detail.lunarFestival?.let {
+                addLine(getString(R.string.calendar_day_dialog_lunar, it), onSurfaceVariant, 13f)
+            }
+            detail.termFestival?.let {
+                addLine(getString(R.string.calendar_day_dialog_term, it), onSurfaceVariant, 13f)
+            }
+            container.addView(View(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(1, dp(10))
+            })
+
+            if (detail.events.isEmpty()) {
+                addLine(getString(R.string.calendar_day_dialog_no_events), onSurfaceVariant, 14f)
+            } else {
+                addLine(getString(R.string.calendar_day_events_hint), onSurfaceVariant, 12f)
+            }
+
+            var dialog: AlertDialog? = null
+            detail.events.forEach { event ->
+                // 同一天多个事件：按添加顺序自上而下排列，每个事件单独一行、可点击编辑
+                val row = TextView(ctx).apply {
+                    text = if (event.calendarOnly) {
+                        getString(R.string.calendar_day_event_calendar_only, event.name)
+                    } else {
+                        event.name
+                    }
+                    setTextColor(if (event.calendarOnly) accent else onSurface)
+                    textSize = 15f
+                    setPadding(0, dp(9), 0, dp(9))
+                    isClickable = true
+                    setOnClickListener {
+                        dialog?.dismiss()
+                        openEdit(event.eventId)
+                    }
+                    setOnLongClickListener {
+                        dialog?.dismiss()
+                        confirmDeleteEvent(event)
+                        true
+                    }
+                }
+                container.addView(row)
+            }
+
+            dialog = MaterialAlertDialogBuilder(ctx)
                 .setTitle("${cell.month}月${cell.day}日")
-                .setMessage(message)
+                .setView(container)
                 .setNegativeButton(R.string.action_cancel, null)
-                .setPositiveButton(R.string.fab_add) { _, _ -> openEdit(null) }
+                // 在日历里点某一天新建：目标日期预填为该天，且默认只在日历显示、不进倒数日
+                .setPositiveButton(R.string.calendar_add_event) { _, _ ->
+                    val due = Calendar.getInstance().apply {
+                        clear()
+                        set(cell.year, cell.month - 1, cell.day)
+                    }
+                    startActivity(EditActivity.calendarIntent(ctx, due))
+                }
                 .show()
         }
+    }
+
+    /** 长按某天详情里的事件：编辑 / 移到回收站 */
+    private fun confirmDeleteEvent(event: CalendarViewModel.DayEventUi) {
+        val items = arrayOf(
+            getString(R.string.action_edit),
+            getString(R.string.action_move_to_trash)
+        )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(event.name)
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> openEdit(event.eventId)
+                    1 -> {
+                        viewModel.moveEventToTrash(event.eventId)
+                        Toast.makeText(requireContext(), R.string.snackbar_moved_to_trash, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .show()
     }
 
     private fun openEdit(eventId: String?) {

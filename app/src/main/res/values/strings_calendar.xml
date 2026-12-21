@@ -28,6 +28,10 @@
     <string name="calendar_day_dialog_term">节气：%1$s</string>
     <string name="calendar_day_dialog_events">事件：%1$s</string>
     <string name="calendar_day_dialog_no_events">这一天没有事件</string>
+    <!-- 点某天弹出的详情：事件列表 -->
+    <string name="calendar_day_events_hint">当天事件（点一下编辑，长按删除）</string>
+    <string name="calendar_day_event_calendar_only">%1$s（仅日历）</string>
+    <string name="calendar_manage_calendar_only_label">%1$s（仅日历）</string>
     <string name="calendar_back">返回</string>
     <!-- 新版日历：星期表头（周一开头） -->
     <string name="cal_week_mon">周一</string>

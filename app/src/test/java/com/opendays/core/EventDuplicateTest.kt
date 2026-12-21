@@ -66,4 +66,64 @@ class EventDuplicateTest {
             )
         )
     }
+
+    @Test
+    fun `倒数日事件与仅日历事件同一天同名不算重复`() {
+        // 12.22 已有一个倒数日事件「朋友聚会」，现在在日历里再加一个同名的仅日历事件：允许
+        assertFalse(
+            EventDuplicate.isDuplicateForScope(
+                existingId = "a",
+                existingName = "朋友聚会",
+                existingDueDate = cal(2026, 12, 22),
+                existingCalendarOnly = false,
+                candidateId = "b",
+                candidateName = "朋友聚会",
+                candidateDueDate = cal(2026, 12, 22),
+                candidateCalendarOnly = true
+            )
+        )
+        // 反过来也允许：已有仅日历事件，再在倒数日建同名同天的事件
+        assertFalse(
+            EventDuplicate.isDuplicateForScope(
+                existingId = "a",
+                existingName = "朋友聚会",
+                existingDueDate = cal(2026, 12, 22),
+                existingCalendarOnly = true,
+                candidateId = "b",
+                candidateName = "朋友聚会",
+                candidateDueDate = cal(2026, 12, 22),
+                candidateCalendarOnly = false
+            )
+        )
+    }
+
+    @Test
+    fun `同一类事件同一天同名仍然判重`() {
+        // 两个倒数日事件同名同天 → 重复
+        assertTrue(
+            EventDuplicate.isDuplicateForScope(
+                existingId = "a",
+                existingName = "朋友聚会",
+                existingDueDate = cal(2026, 12, 22),
+                existingCalendarOnly = false,
+                candidateId = "b",
+                candidateName = "朋友聚会",
+                candidateDueDate = cal(2026, 12, 22),
+                candidateCalendarOnly = false
+            )
+        )
+        // 两个仅日历事件同名同天 → 重复
+        assertTrue(
+            EventDuplicate.isDuplicateForScope(
+                existingId = "a",
+                existingName = "朋友聚会",
+                existingDueDate = cal(2026, 12, 22),
+                existingCalendarOnly = true,
+                candidateId = "b",
+                candidateName = "朋友聚会",
+                candidateDueDate = cal(2026, 12, 22),
+                candidateCalendarOnly = true
+            )
+        )
+    }
 }

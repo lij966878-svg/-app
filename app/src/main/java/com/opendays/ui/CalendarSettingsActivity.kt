@@ -73,7 +73,8 @@ class CalendarSettingsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(
-                    (application as App).repository.observeActive(),
+                    // 管理页同时列出倒数日事件和在日历里新建的「仅日历」事件
+                    (application as App).repository.observeCalendarActive(),
                     DayTicker.todayStarts()
                 ) { events, dayStartMillis ->
                     events to DayTicker.toCalendar(dayStartMillis)
@@ -108,7 +109,11 @@ class CalendarSettingsActivity : AppCompatActivity() {
                         val days = FormatHelper.dayCount(due, today, e.includeDueDate)
                         ManageItem(
                             eventId = e.eventId,
-                            label = e.name + suffix,
+                            label = if (e.calendarOnly) {
+                                getString(R.string.calendar_manage_calendar_only_label, e.name)
+                            } else {
+                                e.name + suffix
+                            },
                             days = days,
                             upcoming = state == FormatHelper.State.UPCOMING ||
                                     state == FormatHelper.State.TODAY,

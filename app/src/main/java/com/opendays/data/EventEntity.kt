@@ -110,7 +110,17 @@ data class EventEntity(
 
     /** 排序权重，越小越前 */
     @ColumnInfo(name = "sortOrder")
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+
+    /**
+     * true = 仅在日历中显示的事件（在日历里点某一天新建的事件）。
+     *
+     *  - 不进入倒数日列表、桌面小组件、提醒和节日页的「已加入」判断；
+     *  - 在日历中照常显示；
+     *  - 在倒数日里创建的事件恒为 false，因此一定会出现在日历中。
+     */
+    @ColumnInfo(name = "calendarOnly", defaultValue = "0")
+    val calendarOnly: Boolean = false
 ) {
     val repeat: RepeatResolver.RepeatType
         get() = RepeatResolver.RepeatType.of(repeatType)

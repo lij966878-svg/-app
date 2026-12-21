@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 日历格子里的一枚节日 / 节气 / 事件胶囊；由 CalendarAdapter 动态添加到 tagContainer -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/CalendarCellTag"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp" />
