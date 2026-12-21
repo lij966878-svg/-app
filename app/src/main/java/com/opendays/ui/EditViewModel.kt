@@ -9,7 +9,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.opendays.R
 import com.opendays.core.DateHelper
 import com.opendays.core.EventDuplicate
+import com.opendays.core.Holidays
 import com.opendays.core.RepeatResolver
+import com.opendays.core.SolarTerms
 import com.opendays.data.EventEntity
 import com.opendays.data.EventRepository
 import com.opendays.data.dueCalendar
@@ -53,6 +55,8 @@ internal fun RepeatResolver.RepeatType.textRes(): Int = when (this) {
     RepeatResolver.RepeatType.MONTHLY -> R.string.repeat_monthly
     RepeatResolver.RepeatType.YEARLY -> R.string.repeat_yearly
     RepeatResolver.RepeatType.EVERY_N_DAYS -> R.string.repeat_every_n_days
+    RepeatResolver.RepeatType.SOLAR_TERM -> R.string.repeat_solar_term
+    RepeatResolver.RepeatType.FLOATING_SOLAR -> R.string.repeat_floating_solar
 }
 
 /**
@@ -175,7 +179,18 @@ class EditViewModel(
             // 结束日期早于新的目标日期时自动拉到同一天，避免留下非法组合
             if (DateHelper.daysBetween(picked, end) < 0) picked.zeroed() else end
         }
-        current.copy(dueDate = picked, endDate = keepEnd)
+        // 「节气」「按星期节日」重复依赖目标日本身是该节气/该浮动节日：
+        // 改了目标日后不再满足时，退回「不重复」，避免解析不到下一次日期。
+        val repeat = when (current.repeatType) {
+            RepeatResolver.RepeatType.SOLAR_TERM ->
+                if (SolarTerms.nameOf(picked) != null) current.repeatType
+                else RepeatResolver.RepeatType.NONE
+            RepeatResolver.RepeatType.FLOATING_SOLAR ->
+                if (Holidays.floatingSolarNameOf(picked) != null) current.repeatType
+                else RepeatResolver.RepeatType.NONE
+            else -> current.repeatType
+        }
+        current.copy(dueDate = picked, endDate = keepEnd, repeatType = repeat)
     }
 
     fun onEndDatePicked(date: Calendar) = _state.update {

@@ -23,7 +23,12 @@ object FestivalMatcher {
         if (!Holidays.sameName(existingName, festivalName)) return false
         // 同一天的手动事件，或已经设为「每年重复」的节日事件，都视为已加入
         if (DateHelper.daysBetween(existingDueDate, festivalDate) == 0L) return true
-        if (existingRepeatType == RepeatResolver.RepeatType.YEARLY.code) return true
+        // 节日推荐页加入的节日：固定阳历 / 农历节日为每年重复，
+        // 节气与母亲节 / 父亲节 / 感恩节使用按真实日期推进的专属重复类型。
+        if (existingRepeatType == RepeatResolver.RepeatType.YEARLY.code ||
+            existingRepeatType == RepeatResolver.RepeatType.SOLAR_TERM.code ||
+            existingRepeatType == RepeatResolver.RepeatType.FLOATING_SOLAR.code
+        ) return true
         return false
     }
 }

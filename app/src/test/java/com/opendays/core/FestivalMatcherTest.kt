@@ -75,4 +75,49 @@ class FestivalMatcherTest {
             )
         )
     }
+
+    @Test
+    fun `已加入的节气（按节气重复）视为已加入`() {
+        assertTrue(
+            FestivalMatcher.isSameFestival(
+                existingName = "冬至",
+                existingLunar = false,
+                existingDueDate = cal(2026, 12, 22),
+                existingRepeatType = RepeatResolver.RepeatType.SOLAR_TERM.code,
+                festivalName = "冬至",
+                festivalLunar = false,
+                festivalDate = cal(2027, 12, 22)
+            )
+        )
+    }
+
+    @Test
+    fun `已加入的浮动阳历节日（按星期重复）视为已加入`() {
+        assertTrue(
+            FestivalMatcher.isSameFestival(
+                existingName = "母亲节",
+                existingLunar = false,
+                existingDueDate = cal(2026, 5, 10),
+                existingRepeatType = RepeatResolver.RepeatType.FLOATING_SOLAR.code,
+                festivalName = "母亲节",
+                festivalLunar = false,
+                festivalDate = cal(2027, 5, 9)
+            )
+        )
+    }
+
+    @Test
+    fun `非重复的同名节日日期不同不算已加入`() {
+        assertFalse(
+            FestivalMatcher.isSameFestival(
+                existingName = "冬至",
+                existingLunar = false,
+                existingDueDate = cal(2025, 12, 21),
+                existingRepeatType = RepeatResolver.RepeatType.NONE.code,
+                festivalName = "冬至",
+                festivalLunar = false,
+                festivalDate = cal(2026, 12, 22)
+            )
+        )
+    }
 }

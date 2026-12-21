@@ -23,8 +23,10 @@ import com.opendays.R
 import com.opendays.core.DateHelper
 import com.opendays.core.DayTicker
 import com.opendays.core.FormatHelper
+import com.opendays.core.Holidays
 import com.opendays.core.LunarCalendar
 import com.opendays.core.RepeatResolver
+import com.opendays.core.SolarTerms
 import com.opendays.databinding.ActivityEditBinding
 import com.opendays.databinding.DialogRepeatBinding
 import kotlinx.coroutines.launch
@@ -148,8 +150,15 @@ class EditActivity : AppCompatActivity() {
             RepeatResolver.RepeatType.WEEKLY to dialogBinding.radioWeekly,
             RepeatResolver.RepeatType.MONTHLY to dialogBinding.radioMonthly,
             RepeatResolver.RepeatType.YEARLY to dialogBinding.radioYearly,
-            RepeatResolver.RepeatType.EVERY_N_DAYS to dialogBinding.radioEveryNDays
+            RepeatResolver.RepeatType.EVERY_N_DAYS to dialogBinding.radioEveryNDays,
+            RepeatResolver.RepeatType.SOLAR_TERM to dialogBinding.radioSolarTerm,
+            RepeatResolver.RepeatType.FLOATING_SOLAR to dialogBinding.radioFloatingSolar
         )
+        // 只有目标日恰好是某个节气 / 母亲节、父亲节、感恩节时，才提供对应的专属重复选项
+        dialogBinding.radioSolarTerm.visibility =
+            if (SolarTerms.nameOf(s.dueDate) != null) View.VISIBLE else View.GONE
+        dialogBinding.radioFloatingSolar.visibility =
+            if (Holidays.floatingSolarNameOf(s.dueDate) != null) View.VISIBLE else View.GONE
         (radioMap[s.repeatType] ?: dialogBinding.radioNone).isChecked = true
         dialogBinding.etInterval.setText(s.interval.coerceAtLeast(1).toString())
 
@@ -171,6 +180,8 @@ class EditActivity : AppCompatActivity() {
                     dialogBinding.radioMonthly.isChecked -> RepeatResolver.RepeatType.MONTHLY
                     dialogBinding.radioYearly.isChecked -> RepeatResolver.RepeatType.YEARLY
                     dialogBinding.radioEveryNDays.isChecked -> RepeatResolver.RepeatType.EVERY_N_DAYS
+                    dialogBinding.radioSolarTerm.isChecked -> RepeatResolver.RepeatType.SOLAR_TERM
+                    dialogBinding.radioFloatingSolar.isChecked -> RepeatResolver.RepeatType.FLOATING_SOLAR
                     else -> RepeatResolver.RepeatType.NONE
                 }
                 val interval = dialogBinding.etInterval.text?.toString()
@@ -254,6 +265,8 @@ class EditActivity : AppCompatActivity() {
             RepeatResolver.RepeatType.YEARLY -> getString(R.string.repeat_yearly)
             RepeatResolver.RepeatType.EVERY_N_DAYS ->
                 String.format(Locale.CHINA, getString(R.string.repeat_summary_fmt), s.interval)
+            RepeatResolver.RepeatType.SOLAR_TERM -> getString(R.string.repeat_solar_term)
+            RepeatResolver.RepeatType.FLOATING_SOLAR -> getString(R.string.repeat_floating_solar)
         }
 
         binding.btnSave.isEnabled = !s.saving

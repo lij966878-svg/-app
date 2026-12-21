@@ -19,7 +19,6 @@ import com.opendays.core.DateHelper
 import com.opendays.core.DayTicker
 import com.opendays.core.FestivalMatcher
 import com.opendays.core.Holidays
-import com.opendays.core.RepeatResolver
 import com.opendays.data.EventEntity
 import com.opendays.data.dueCalendar
 import com.opendays.databinding.ActivityFestivalBinding
@@ -84,7 +83,9 @@ class FestivalFragment : Fragment() {
                     DayTicker.todayStarts()
                 ) { events, dayStartMillis ->
                     val today = DayTicker.toCalendar(dayStartMillis)
-                    Holidays.upcoming(today).take(30).map { occurrence ->
+                    // 列出今天及未来一年内全部节日与节气（不截断，冬至等较远的节日也会显示）；
+                    // upcoming 只返回 daysUntil >= 0 的项，已经过去的节日不会出现在这里。
+                    Holidays.upcoming(today).map { occurrence ->
                         val added = events.any { e ->
                             FestivalMatcher.isSameFestival(
                                 existingName = e.name,
@@ -150,7 +151,8 @@ class FestivalFragment : Fragment() {
                 endDate = null,
                 endDateString = null,
                 lunarCalendar = item.lunar,
-                repeatType = RepeatResolver.RepeatType.YEARLY.code,
+                // 节气按真实节气日期逐年推进、母亲节/父亲节/感恩节按真实星期日期逐年推进
+                repeatType = Holidays.repeatTypeOf(item).code,
                 interval = 1,
                 createAt = System.currentTimeMillis(),
                 lastModified = System.currentTimeMillis()
@@ -158,7 +160,11 @@ class FestivalFragment : Fragment() {
             repository.save(entity)
             Snackbar.make(
                 binding.root,
-                getString(R.string.festival_added, item.name, item.daysUntil),
+                if (item.daysUntil == 0L) {
+                    getString(R.string.festival_added_today, item.name)
+                } else {
+                    getString(R.string.festival_added, item.name, item.daysUntil)
+                },
                 Snackbar.LENGTH_LONG
             ).show()
         }
@@ -194,14 +200,17 @@ class FestivalFragment : Fragment() {
                     item.date.get(Calendar.DAY_OF_MONTH),
                     DateHelper.weekdayName(item.date),
                     ctx.getString(
-                        if (item.lunar) R.string.festival_kind_lunar
-                        else R.string.festival_kind_solar
+                        when {
+                            item.solarTerm -> R.string.festival_kind_term
+                            item.lunar -> R.string.festival_kind_lunar
+                            else -> R.string.festival_kind_solar
+                        }
                     )
                 )
-                binding.tvFestivalDays.text = if (item.daysUntil == 0L) {
-                    ctx.getString(R.string.festival_today)
-                } else {
-                    ctx.getString(R.string.festival_days_until, item.daysUntil)
+                // 仅今天及未来才会进入列表，这里永远只显示「就是今天」或「还有 N 天」
+                binding.tvFestivalDays.text = when {
+                    item.daysUntil == 0L -> ctx.getString(R.string.festival_today)
+                    else -> ctx.getString(R.string.festival_days_until, item.daysUntil.coerceAtLeast(0L))
                 }
                 binding.tvFestivalAction.text = ctx.getString(
                     if (row.added) R.string.festival_added_action

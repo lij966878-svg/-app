@@ -231,9 +231,14 @@ class RepeatResolverTest {
     @Test
     fun `所有重复类型都能返回非空结果`() {
         val due = cal(2026, 6, 1)
-        // NONE 语义是「原样返回原日期」，不参与「推进到今天以后」的约束
+        // NONE 语义是「原样返回原日期」，不参与「推进到今天以后」的约束；
+        // SOLAR_TERM / FLOATING_SOLAR 需要原始目标日本身是节气 / 浮动节日，单独在下面测试。
         RepeatResolver.RepeatType.entries
-            .filter { it != RepeatResolver.RepeatType.NONE }
+            .filter {
+                it != RepeatResolver.RepeatType.NONE &&
+                    it != RepeatResolver.RepeatType.SOLAR_TERM &&
+                    it != RepeatResolver.RepeatType.FLOATING_SOLAR
+            }
             .forEach { type ->
             val result = RepeatResolver.nextOccurrence(due, type, 1, false, today)
             assertNotNull("${type.label} 返回 null", result)
@@ -242,6 +247,138 @@ class RepeatResolverTest {
                 DateHelper.daysBetween(today, result) >= 0
             )
         }
+    }
+
+    // ---------------------------------------------------------------
+    // 节气 / 按星期浮动的阳历节日（节日推荐页专属重复类型）
+    // ---------------------------------------------------------------
+
+    @Test
+    fun `节气每年按真实日期推进而不是固定公历日期`() {
+        // 2026 冬至 12-22；今天 2026-12-14 → 2026-12-22
+        val due = cal(2026, 12, 22)
+        val sameYear = RepeatResolver.nextOccurrence(
+            due, RepeatResolver.RepeatType.SOLAR_TERM, 1, false, today
+        )
+        assertEquals("2026-12-22", formatDate(sameYear))
+        // 今天 2026-12-23（冬至已过）→ 下一次 2027-12-22
+        val nextYear = RepeatResolver.nextOccurrence(
+            due, RepeatResolver.RepeatType.SOLAR_TERM, 1, false, cal(2026, 12, 23)
+        )
+        assertEquals("2027-12-22", formatDate(nextYear))
+        // 今天 2027-01-01 → 2027-12-22
+        val in2027 = RepeatResolver.nextOccurrence(
+            due, RepeatResolver.RepeatType.SOLAR_TERM, 1, false, cal(2027, 1, 1)
+        )
+        assertEquals("2027-12-22", formatDate(in2027))
+        // 今天 2028-01-01 → 2028 冬至是 12-21（不是固定的 12-22）
+        val in2028 = RepeatResolver.nextOccurrence(
+            due, RepeatResolver.RepeatType.SOLAR_TERM, 1, false, cal(2028, 1, 1)
+        )
+        assertEquals("2028-12-21", formatDate(in2028))
+        // 当天就是节气 → 返回当天
+        val onDay = RepeatResolver.nextOccurrence(
+            due, RepeatResolver.RepeatType.SOLAR_TERM, 1, false, cal(2026, 12, 22)
+        )
+        assertEquals("2026-12-22", formatDate(onDay))
+    }
+
+    @Test
+    fun `清明等节气跨年后仍按节气名计算`() {
+        val qingming2026 = cal(2026, 4, 5) // 清明
+        assertEquals("清明", SolarTerms.nameOf(qingming2026))
+        // 今天 2026-12-14 → 2027 清明 04-05
+        val next = RepeatResolver.nextOccurrence(
+            qingming2026, RepeatResolver.RepeatType.SOLAR_TERM, 1, false, today
+        )
+        assertEquals("2027-04-05", formatDate(next))
+        // 今天 2027-04-06 → 2028 清明 04-04
+        val next2 = RepeatResolver.nextOccurrence(
+            qingming2026, RepeatResolver.RepeatType.SOLAR_TERM, 1, false, cal(2027, 4, 6)
+        )
+        assertEquals("2028-04-04", formatDate(next2))
+    }
+
+    @Test
+    fun `节气重复在非节气目标日时原样返回不崩溃`() {
+        val notTerm = cal(2026, 6, 1)
+        val result = RepeatResolver.nextOccurrence(
+            notTerm, RepeatResolver.RepeatType.SOLAR_TERM, 1, false, today
+        )
+        assertEquals("2026-06-01", formatDate(result))
+    }
+
+    @Test
+    fun `母亲节每年按五月第二个周日推进`() {
+        // 2026 母亲节 05-10；今天 2026-12-14 → 2027 母亲节 05-09
+        val due = cal(2026, 5, 10)
+        assertEquals("母亲节", Holidays.solarNameOf(due))
+        val next = RepeatResolver.nextOccurrence(
+            due, RepeatResolver.RepeatType.FLOATING_SOLAR, 1, false, today
+        )
+        assertEquals("2027-05-09", formatDate(next))
+        // 2028 母亲节是 05-14（闰年才会回到 14 号）
+        assertEquals(
+            "2028-05-14",
+            formatDate(
+                RepeatResolver.nextOccurrence(
+                    due, RepeatResolver.RepeatType.FLOATING_SOLAR, 1, false, cal(2028, 1, 1)
+                )
+            )
+        )
+        // 当天就是母亲节 → 返回当天
+        assertEquals(
+            "2026-05-10",
+            formatDate(
+                RepeatResolver.nextOccurrence(
+                    due, RepeatResolver.RepeatType.FLOATING_SOLAR, 1, false, cal(2026, 5, 10)
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `父亲节与感恩节按真实星期日期推进`() {
+        // 2026 父亲节 06-21 → 今天 2026-12-14 → 2027 父亲节 06-20
+        val father = cal(2026, 6, 21)
+        assertEquals("父亲节", Holidays.solarNameOf(father))
+        assertEquals(
+            "2027-06-20",
+            formatDate(
+                RepeatResolver.nextOccurrence(
+                    father, RepeatResolver.RepeatType.FLOATING_SOLAR, 1, false, today
+                )
+            )
+        )
+        // 2028 父亲节 06-18
+        assertEquals(
+            "2028-06-18",
+            formatDate(
+                RepeatResolver.nextOccurrence(
+                    father, RepeatResolver.RepeatType.FLOATING_SOLAR, 1, false, cal(2028, 1, 1)
+                )
+            )
+        )
+        // 2026 感恩节 11-26 → 今天 2026-12-14 → 2027 感恩节 11-25
+        val thanks = cal(2026, 11, 26)
+        assertEquals("感恩节", Holidays.solarNameOf(thanks))
+        assertEquals(
+            "2027-11-25",
+            formatDate(
+                RepeatResolver.nextOccurrence(
+                    thanks, RepeatResolver.RepeatType.FLOATING_SOLAR, 1, false, today
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `浮动节日重复在非浮动节日目标日时原样返回不崩溃`() {
+        val notFloating = cal(2026, 6, 1)
+        val result = RepeatResolver.nextOccurrence(
+            notFloating, RepeatResolver.RepeatType.FLOATING_SOLAR, 1, false, today
+        )
+        assertEquals("2026-06-01", formatDate(result))
     }
 
     // ---------------------------------------------------------------

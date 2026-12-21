@@ -180,6 +180,9 @@ class CalendarFragment : Fragment() {
                 detail.lunarFestival?.let {
                     append(getString(R.string.calendar_day_dialog_lunar, it)).append("\n")
                 }
+                detail.termFestival?.let {
+                    append(getString(R.string.calendar_day_dialog_term, it)).append("\n")
+                }
                 append("\n")
                 if (detail.events.isEmpty()) {
                     append(getString(R.string.calendar_day_dialog_no_events))

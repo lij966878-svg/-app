@@ -40,6 +40,8 @@
     <string name="repeat_weekly">Weekly</string>
     <string name="repeat_monthly">Monthly</string>
     <string name="repeat_yearly">Yearly</string>
+    <string name="repeat_solar_term">Solar term</string>
+    <string name="repeat_floating_solar">Floating festival</string>
     <string name="repeat_every_n_days">Every %1$d days</string>
     <string name="repeat_every_n_weeks">Every %1$d weeks</string>
     <string name="repeat_every_n_months">Every %1$d months</string>

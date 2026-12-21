@@ -25,6 +25,7 @@
     <string name="calendar_add_event">添加事件</string>
     <string name="calendar_day_dialog_solar">阳历节日：%1$s</string>
     <string name="calendar_day_dialog_lunar">农历节日：%1$s</string>
+    <string name="calendar_day_dialog_term">节气：%1$s</string>
     <string name="calendar_day_dialog_events">事件：%1$s</string>
     <string name="calendar_day_dialog_no_events">这一天没有事件</string>
     <string name="calendar_back">返回</string>
@@ -49,8 +50,10 @@
     <string name="festival_today">就是今天</string>
     <string name="festival_kind_solar">阳历</string>
     <string name="festival_kind_lunar">农历</string>
+    <string name="festival_kind_term">节气</string>
     <string name="festival_already_added">「%1$s」已经在倒数日里了</string>
     <string name="festival_added">已添加「%1$s」（还有 %2$d 天）</string>
+    <string name="festival_added_today">已添加「%1$s」（就是今天）</string>
 
     <!-- 星期表头（3 字母缩写） -->
     <string name="week_sun">日</string>

@@ -63,6 +63,20 @@
             android:layout_height="wrap_content"
             android:minHeight="48dp"
             android:text="@string/repeat_every_n_days" />
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/radioSolarTerm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/repeat_solar_term" />
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/radioFloatingSolar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/repeat_floating_solar" />
     </RadioGroup>
 
     <com.google.android.material.textfield.TextInputLayout

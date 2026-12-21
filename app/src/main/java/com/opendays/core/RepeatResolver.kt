@@ -21,7 +21,11 @@ object RepeatResolver {
         WEEKLY(1, "每周"),
         MONTHLY(2, "每月"),
         YEARLY(3, "每年"),
-        EVERY_N_DAYS(4, "每 N 天");
+        EVERY_N_DAYS(4, "每 N 天"),
+        /** 节气：按节气名每年取当年准确日期（节气日期每年浮动 1 天左右） */
+        SOLAR_TERM(5, "节气"),
+        /** 按星期浮动的阳历节日（母亲节 / 父亲节 / 感恩节）：每年按真实星期日期计算 */
+        FLOATING_SOLAR(6, "按星期节日");
 
         companion object {
             fun of(code: Int) = entries.firstOrNull { it.code == code } ?: NONE
@@ -80,6 +84,38 @@ object RepeatResolver {
         val step = if (interval == 0) 1 else interval
 
         // ---------------------------------------------------------
+        // 节气分支：按 dueDate 当天的节气名，找今天起下一次真实节气日期
+        // ---------------------------------------------------------
+        if (type == RepeatType.SOLAR_TERM) {
+            val termName = SolarTerms.nameOf(cur) ?: return cur
+            val index = SolarTerms.indexOfName(termName)
+            if (index < 0) return cur
+            val todayZero = (today.clone() as Calendar).apply { DateHelper.zeroTime(this) }
+            var found = SolarTerms.nextDateOnOrAfter(index, todayZero)
+            repeat(if (extraPeriods > 0) step * extraPeriods else 0) {
+                val after = (found?.clone() as? Calendar)?.apply { add(Calendar.DAY_OF_YEAR, 1) }
+                found = after?.let { SolarTerms.nextDateOnOrAfter(index, it) }
+            }
+            return found ?: cur
+        }
+
+        // ---------------------------------------------------------
+        // 按星期浮动的阳历节日分支：母亲节 / 父亲节 / 感恩节
+        // dueDate 当天必须正好是某个浮动节日（节日页加入的事件满足这一点）
+        // ---------------------------------------------------------
+        if (type == RepeatType.FLOATING_SOLAR) {
+            val festivalName = Holidays.floatingSolarNameOf(cur) ?: return cur
+            val todayZero = (today.clone() as Calendar).apply { DateHelper.zeroTime(this) }
+            var found = Holidays.nextFloatingSolarDateOnOrAfter(festivalName, todayZero)
+            repeat(if (extraPeriods > 0) step * extraPeriods else 0) {
+                found = found?.let {
+                    Holidays.floatingSolarDateOf(festivalName, it.get(Calendar.YEAR) + 1)
+                }
+            }
+            return found ?: cur
+        }
+
+        // ---------------------------------------------------------
         // 农历分支：只处理「每月 / 每年」
         // ---------------------------------------------------------
         if (lunar) {
@@ -123,6 +159,8 @@ object RepeatResolver {
             RepeatType.YEARLY -> Calendar.YEAR            // 1
             RepeatType.EVERY_N_DAYS -> Calendar.DAY_OF_YEAR // 6
             RepeatType.NONE -> -1
+            RepeatType.SOLAR_TERM -> -1
+            RepeatType.FLOATING_SOLAR -> -1
         }
         if (field == -1) return cur
 

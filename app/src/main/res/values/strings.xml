@@ -54,6 +54,8 @@
     <string name="repeat_weekly">每周</string>
     <string name="repeat_monthly">每月</string>
     <string name="repeat_yearly">每年</string>
+    <string name="repeat_solar_term">节气</string>
+    <string name="repeat_floating_solar">按星期节日</string>
     <string name="repeat_every_n_days">每 %1$d 天</string>
     <string name="repeat_every_n_weeks">每 %1$d 周</string>
     <string name="repeat_every_n_months">每 %1$d 月</string>

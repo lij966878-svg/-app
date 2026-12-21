@@ -75,6 +75,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val lunarLabel: String,
         val solarFestival: String?,
         val lunarFestival: String?,
+        val termFestival: String?,
         val events: List<String>
     )
 
@@ -161,15 +162,6 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             }
         }.map { it.name }.distinctBy { Holidays.canonicalName(it) }
 
-        val festivalNames = buildList {
-            Holidays.solarNameOf(cal)?.let { add(it) }
-            Holidays.lunarNameOf(cal)?.let { add(it) }
-        }.distinct()
-        // 若当天已有同名用户事件，就不再重复列一遍内置节日
-        val extraFestivals = festivalNames.filterNot { festival ->
-            names.any { eventName -> Holidays.sameName(eventName, festival) }
-        }
-
         return DayDetailUi(
             dateLabel = String.format(
                 Locale.CHINA, "%d年%d月%d日 %s",
@@ -178,7 +170,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             lunarLabel = "农历${lunar.ganZhi()}年${lunar.monthName()}${lunar.dayName()}",
             solarFestival = Holidays.solarNameOf(cal),
             lunarFestival = Holidays.lunarNameOf(cal),
-            events = (names + extraFestivals.map { "节日 · $it" }).distinct()
+            termFestival = Holidays.termNameOf(cal),
+            // 内置节日 / 节气已在上面的专属行展示，这里只列用户事件，避免重复
+            events = names
         )
     }
 
@@ -337,8 +331,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                     tags.add(TagUi(text, style))
                 }
             }
-            // 节日标签优先：阳历 / 阴历
-            Holidays.cellNameOf(c.date)?.let { push(it, TagStyle.BLUE) }
+            // 节日 / 节气标签优先：阳历节日、农历节日、节气可同时出现（如父亲节 + 夏至）
+            Holidays.cellNamesOf(c.date).forEach { push(it, TagStyle.BLUE) }
             dayEvents[key]?.forEach { (name, passed) ->
                 push(name, if (passed) TagStyle.ORANGE else TagStyle.BLUE)
             }

@@ -183,4 +183,8 @@ internal fun repeatLabel(context: Context, type: RepeatResolver.RepeatType, inte
         }
         RepeatResolver.RepeatType.EVERY_N_DAYS ->
             context.getString(R.string.repeat_every_n_days, interval)
+        RepeatResolver.RepeatType.SOLAR_TERM ->
+            context.getString(R.string.repeat_solar_term)
+        RepeatResolver.RepeatType.FLOATING_SOLAR ->
+            context.getString(R.string.repeat_floating_solar)
     }
