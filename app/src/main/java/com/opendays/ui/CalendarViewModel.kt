@@ -196,6 +196,26 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /**
+     * 在日历的某一天直接添加一条「仅日历」事件（不进入倒数日、不进提醒）。
+     *
+     * @param onResult true = 已写入（或这一天已有同名仅日历事件）；false = 写入失败
+     */
+    fun addCalendarOnlyEvent(
+        year: Int,
+        month: Int,
+        day: Int,
+        name: String,
+        onResult: (Boolean) -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = runCatching {
+                repository.addCalendarOnlyEvent(year, month, day, name)
+            }
+            onResult(result.isSuccess)
+        }
+    }
+
     // ------------------------------------------------------------------
 
     private fun filterEvents(events: List<EventEntity>, today: Calendar): List<EventEntity> {

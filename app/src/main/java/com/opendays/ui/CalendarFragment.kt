@@ -1,6 +1,7 @@
 package com.opendays.ui
 
 import android.os.Bundle
+import android.view.inputmethod.EditorInfo
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -18,10 +19,17 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.color.MaterialColors
+import com.google.android.material.snackbar.Snackbar
 import com.opendays.R
+import com.opendays.core.DateHelper
+import com.opendays.core.Holidays
+import com.opendays.core.LunarCalendar
+import com.opendays.core.QuickAddRules
 import com.opendays.databinding.ActivityCalendarBinding
+import com.opendays.databinding.DialogCalendarQuickAddBinding
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.Locale
 
 /**
  * 日历页（底部导航内的页面，不再单独开 Activity）。
@@ -259,16 +267,101 @@ class CalendarFragment : Fragment() {
                 .setTitle("${cell.month}月${cell.day}日")
                 .setView(container)
                 .setNegativeButton(R.string.action_cancel, null)
-                // 在日历里点某一天新建：目标日期预填为该天，且默认只在日历显示、不进倒数日
+                // 在日历里点某一天新建：不跳转到倒数日的新建页，而是弹出一个属于这一天的小界面
                 .setPositiveButton(R.string.calendar_add_event) { _, _ ->
-                    val due = Calendar.getInstance().apply {
-                        clear()
-                        set(cell.year, cell.month - 1, cell.day)
-                    }
-                    startActivity(EditActivity.calendarIntent(ctx, due))
+                    showQuickAddEvent(cell)
                 }
                 .show()
         }
+    }
+
+    /**
+     * 日历里点某一天 →「添加事件」：弹出只属于这一天的小界面（不跳转到倒数日的新建页）。
+     *
+     * 界面上只有：日期（含农历/节日/节气）、一个事件名输入框、「添加」和「关闭」。
+     * 添加后写入一条「仅在日历中显示」的事件：只在日历这一天显示，不进倒数日、不进提醒和小组件。
+     */
+    private fun showQuickAddEvent(cell: CalendarViewModel.CellUi) {
+        val ctx = requireContext()
+        val binding = DialogCalendarQuickAddBinding.inflate(layoutInflater)
+        val due = Calendar.getInstance().apply {
+            clear()
+            set(cell.year, cell.month - 1, cell.day)
+            DateHelper.zeroTime(this)
+        }
+        val lunar = LunarCalendar.from(due)
+
+        binding.tvQuickDate.text = String.format(
+            Locale.CHINA, "%d年%d月%d日 %s",
+            cell.year, cell.month, cell.day, DateHelper.weekdayName(due)
+        )
+        // 第二行：农历，以及当天的节日 / 节气（有则并列显示）
+        val festivalText = buildList {
+            Holidays.solarNameOf(due)?.let { add(it) }
+            Holidays.lunarNameOf(due)?.let { add(it) }
+            Holidays.termNameOf(due)?.let { add(it) }
+        }.distinct().joinToString("、")
+        binding.tvQuickLunar.text = if (festivalText.isEmpty()) {
+            "农历${lunar.shortText()}"
+        } else {
+            "农历${lunar.shortText()} · $festivalText"
+        }
+
+        val dialog = MaterialAlertDialogBuilder(ctx)
+            .setView(binding.root)
+            .setCancelable(true)
+            .create()
+
+        fun submit() {
+            val raw = binding.etQuickName.text?.toString().orEmpty()
+            when (QuickAddRules.validateName(raw)) {
+                QuickAddRules.NameError.EMPTY -> {
+                    binding.tilQuickName.error = ctx.getString(R.string.calendar_quick_add_name_empty)
+                    binding.etQuickName.requestFocus()
+                }
+                QuickAddRules.NameError.TOO_LONG -> {
+                    binding.tilQuickName.error = String.format(
+                        Locale.CHINA,
+                        ctx.getString(R.string.calendar_quick_add_name_too_long),
+                        QuickAddRules.MAX_NAME_LENGTH
+                    )
+                }
+                null -> {
+                    binding.tilQuickName.error = null
+                    val name = QuickAddRules.normalizeName(raw)
+                    binding.btnQuickSave.isEnabled = false
+                    viewModel.addCalendarOnlyEvent(cell.year, cell.month, cell.day, name) { ok ->
+                        if (_binding == null || !isAdded) return@addCalendarOnlyEvent
+                        if (ok) {
+                            dialog.dismiss()
+                            if (_binding == null) return@addCalendarOnlyEvent
+                            Snackbar.make(
+                                binding.root,
+                                ctx.getString(R.string.calendar_quick_added, name),
+                                Snackbar.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            binding.btnQuickSave.isEnabled = true
+                            binding.tilQuickName.error =
+                                ctx.getString(R.string.calendar_quick_add_save_failed)
+                        }
+                    }
+                }
+            }
+        }
+
+        binding.btnQuickSave.setOnClickListener { submit() }
+        binding.btnQuickClose.setOnClickListener { dialog.dismiss() }
+        binding.etQuickName.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                submit()
+                true
+            } else {
+                false
+            }
+        }
+        dialog.setOnShowListener { binding.etQuickName.requestFocus() }
+        dialog.show()
     }
 
     /** 长按某天详情里的事件：编辑 / 移到回收站 */

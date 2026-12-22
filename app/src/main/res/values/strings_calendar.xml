@@ -32,6 +32,16 @@
     <string name="calendar_day_events_hint">当天事件（点一下编辑，长按删除）</string>
     <string name="calendar_day_event_calendar_only">%1$s（仅日历）</string>
     <string name="calendar_manage_calendar_only_label">%1$s（仅日历）</string>
+    <!-- 日历里点某天直接新建「仅日历」事件的小界面 -->
+    <string name="calendar_quick_add_title">在 %1$s 添加事件</string>
+    <string name="calendar_quick_add_hint">仅显示在日历这一天，不进入倒数日列表和提醒</string>
+    <string name="calendar_quick_add_name_hint">事件名</string>
+    <string name="calendar_quick_add_name_empty">请输入事件名</string>
+    <string name="calendar_quick_add_name_too_long">事件名最多 %1$d 个字</string>
+    <string name="calendar_quick_add_save_failed">保存失败，请重试</string>
+    <string name="calendar_quick_add_action_save">添加</string>
+    <string name="calendar_quick_add_action_close">关闭</string>
+    <string name="calendar_quick_added">已添加到 %1$s 的日历</string>
     <string name="calendar_back">返回</string>
     <!-- 新版日历：星期表头（周一开头） -->
     <string name="cal_week_mon">周一</string>

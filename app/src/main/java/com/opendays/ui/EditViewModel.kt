@@ -82,10 +82,6 @@ data class EditUiState(
     val preciseMinute: Int = 0,
     val includeDueDate: Boolean = false,
     val alwaysOnTop: Boolean = false,
-    /** true = 仅在日历中显示（不进入倒数日列表、提醒与小组件） */
-    val calendarOnly: Boolean = false,
-    /** 是否展示「仅在日历中显示」开关：只有从日历里新建 / 编辑仅日历事件时才显示 */
-    val calendarOnlyOption: Boolean = false,
     val dateStyle: DateHelper.DateStyle = EditViewModel.DEFAULT_DATE_STYLE,
     val loaded: Boolean = false,
     val saving: Boolean = false,
@@ -103,11 +99,7 @@ data class EditUiState(
 class EditViewModel(
     private val repository: EventRepository,
     private val editingEventId: String?,
-    private val initialStyle: DateHelper.DateStyle,
-    /** 新建时是否默认「仅在日历中显示」（在日历里点某一天新建时为 true） */
-    private val initialCalendarOnly: Boolean = false,
-    /** 新建时预填的目标日期（在日历里点某一天新建时为所点的那天） */
-    private val initialDueDate: Calendar? = null
+    private val initialStyle: DateHelper.DateStyle
 ) : ViewModel() {
 
     /** true = 新建，false = 编辑已有事件 */
@@ -116,9 +108,6 @@ class EditViewModel(
     private val _state = MutableStateFlow(
         EditUiState(
             eventId = editingEventId ?: UUID.randomUUID().toString(),
-            dueDate = initialDueDate?.zeroed() ?: DateHelper.todayZero(),
-            calendarOnly = editingEventId == null && initialCalendarOnly,
-            calendarOnlyOption = editingEventId == null && initialCalendarOnly,
             dateStyle = initialStyle
         )
     )
@@ -172,8 +161,6 @@ class EditViewModel(
                     preciseMinute = ((offset % HOUR_MILLIS) / MINUTE_MILLIS).toInt().coerceIn(0, 59),
                     includeDueDate = entity.includeDueDate,
                     alwaysOnTop = entity.alwaysOnTop,
-                    calendarOnly = entity.calendarOnly,
-                    calendarOnlyOption = entity.calendarOnly,
                     loaded = true
                 )
             }
@@ -236,11 +223,6 @@ class EditViewModel(
     fun onIncludeDueDateToggled(include: Boolean) = _state.update { it.copy(includeDueDate = include) }
 
     fun onAlwaysOnTopToggled(onTop: Boolean) = _state.update { it.copy(alwaysOnTop = onTop) }
-
-    fun onCalendarOnlyToggled(onlyInCalendar: Boolean) = _state.update { current ->
-        // 倒数日里创建的事件永远同时显示在日历中，不提供改成「仅日历」的入口
-        if (!current.calendarOnlyOption) current else current.copy(calendarOnly = onlyInCalendar)
-    }
 
     fun onDateStyleSelected(index: Int) {
         val style = DATE_STYLE_OPTIONS.getOrNull(index) ?: return
@@ -310,7 +292,6 @@ class EditViewModel(
             },
             includeDueDate = current.includeDueDate,
             alwaysOnTop = current.alwaysOnTop,
-            calendarOnly = current.calendarOnlyOption && current.calendarOnly,
             lastModified = now
         )
 
@@ -373,17 +354,9 @@ class EditViewModel(
         fun factory(
             repository: EventRepository,
             eventId: String?,
-            initialStyle: DateHelper.DateStyle = DEFAULT_DATE_STYLE,
-            initialCalendarOnly: Boolean = false,
-            initialDueDate: Calendar? = null
+            initialStyle: DateHelper.DateStyle = DEFAULT_DATE_STYLE
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                EditViewModel(
-                    repository, eventId, initialStyle,
-                    initialCalendarOnly = initialCalendarOnly,
-                    initialDueDate = initialDueDate
-                )
-            }
+            initializer { EditViewModel(repository, eventId, initialStyle) }
         }
     }
 }

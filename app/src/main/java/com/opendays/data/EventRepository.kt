@@ -1,6 +1,9 @@
 package com.opendays.data
 
+import com.opendays.core.DateHelper
+import com.opendays.core.RepeatResolver
 import kotlinx.coroutines.flow.Flow
+import java.util.Calendar
 import java.util.UUID
 
 /**
@@ -43,6 +46,55 @@ class EventRepository(
 
     /** 当前全部未删除事件的一次性快照（含仅在日历显示的事件，用于日历视图与判重） */
     suspend fun calendarSnapshot(): List<EventEntity> = eventDao.allCalendarActive()
+
+    /**
+     * 在日历的某一天直接添加一条「仅日历」事件（不进入倒数日、不进提醒与小组件）。
+     *
+     *  - 目标日期固定为 [year]-[month]-[day] 当天 0 点；
+     *  - 不重复、非农历、无区间；
+     *  - 若这一天已经有一条同名的「仅日历」事件，直接返回它的 id（不重复插入）；
+     *  - createAt 取「当前时间」与「已有最大 createAt + 1」中的较大者，
+     *    保证连续添加多个事件时，后加的一定排在先加的下面。
+     *
+     * @return 新事件（或已存在的同名仅日历事件）的 eventId
+     */
+    suspend fun addCalendarOnlyEvent(year: Int, month: Int, day: Int, rawName: String): String {
+        val name = rawName.trim()
+        val due = Calendar.getInstance().apply {
+            clear()
+            set(year, month - 1, day)
+            DateHelper.zeroTime(this)
+        }
+        val existing = eventDao.allCalendarActive().firstOrNull { e ->
+            e.calendarOnly && e.name.trim() == name &&
+                    DateHelper.daysBetween(e.dueCalendar(), due) == 0L
+        }
+        if (existing != null) return existing.eventId
+
+        val now = System.currentTimeMillis()
+        val latestCreated = eventDao.allIncludingTrash().maxOfOrNull { it.createAt } ?: 0L
+        val createdAt = maxOf(now, latestCreated + 1L)
+        val id = UUID.randomUUID().toString()
+        val entity = EventEntity(
+            eventId = id,
+            name = name,
+            categoryId = null,
+            dueDate = due.timeInMillis,
+            dueDateString = DateHelper.format(due, DateHelper.DateStyle.ISO),
+            hasEndDate = false,
+            endDate = null,
+            endDateString = null,
+            createAt = createdAt,
+            lastModified = now,
+            lunarCalendar = false,
+            repeatType = RepeatResolver.RepeatType.NONE.code,
+            interval = 0,
+            calendarOnly = true
+        )
+        eventDao.upsert(entity)
+        notifyChanged()
+        return id
+    }
 
     /**
      * 回收站数据流，按删除时间倒序。

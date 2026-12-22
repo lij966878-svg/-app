@@ -41,20 +41,9 @@ import java.util.Locale
 class EditActivity : AppCompatActivity() {
 
     companion object {
-        /** 从日历点击某一天新建事件：预先填好目标日期，并默认「仅在日历中显示」 */
-        const val EXTRA_CALENDAR_ONLY = "com.opendays.ui.extra.CALENDAR_ONLY"
-        const val EXTRA_PRESET_DUE_DATE = "com.opendays.ui.extra.PRESET_DUE_DATE"
-
         fun intent(context: Context, eventId: String?): Intent =
             Intent(context, EditActivity::class.java).apply {
                 putExtra(EditViewModel.EXTRA_EVENT_ID, eventId)
-            }
-
-        /** 在日历里点某一天新建事件：日期预填为该天，且默认「仅在日历中显示」 */
-        fun calendarIntent(context: Context, dueDate: Calendar): Intent =
-            Intent(context, EditActivity::class.java).apply {
-                putExtra(EXTRA_CALENDAR_ONLY, true)
-                putExtra(EXTRA_PRESET_DUE_DATE, dueDate.timeInMillis)
             }
     }
 
@@ -65,13 +54,7 @@ class EditActivity : AppCompatActivity() {
         EditViewModel.factory(
             repository = app.repository,
             eventId = intent.getStringExtra(EditViewModel.EXTRA_EVENT_ID),
-            initialStyle = loadDateStyle(),
-            initialCalendarOnly = intent.getBooleanExtra(EXTRA_CALENDAR_ONLY, false),
-            initialDueDate = intent.getLongExtra(EXTRA_PRESET_DUE_DATE, 0L)
-                .takeIf { it > 0L }
-                ?.let { millis ->
-                    Calendar.getInstance().apply { timeInMillis = millis }
-                }
+            initialStyle = loadDateStyle()
         )
     }
 
@@ -112,7 +95,6 @@ class EditActivity : AppCompatActivity() {
         binding.switchPrecise.setOnCheckedChangeListener { _, v -> viewModel.onPreciseToggled(v) }
         binding.switchIncludeDueDate.setOnCheckedChangeListener { _, v -> viewModel.onIncludeDueDateToggled(v) }
         binding.switchAlwaysOnTop.setOnCheckedChangeListener { _, v -> viewModel.onAlwaysOnTopToggled(v) }
-        binding.switchCalendarOnly.setOnCheckedChangeListener { _, v -> viewModel.onCalendarOnlyToggled(v) }
 
         val labels = resources.getStringArray(R.array.edit_date_style_labels)
         (binding.actvDateStyle as? MaterialAutoCompleteTextView)?.setSimpleItems(labels)
@@ -257,8 +239,6 @@ class EditActivity : AppCompatActivity() {
         binding.switchPrecise.isChecked = s.precise
         binding.switchIncludeDueDate.isChecked = s.includeDueDate
         binding.switchAlwaysOnTop.isChecked = s.alwaysOnTop
-        binding.switchCalendarOnly.isChecked = s.calendarOnly
-        binding.rowCalendarOnly.visibility = if (s.calendarOnlyOption) View.VISIBLE else View.GONE
 
         binding.rowEndDate.visibility = if (s.hasEndDate) View.VISIBLE else View.GONE
         binding.rowPreciseTime.visibility = if (s.precise) View.VISIBLE else View.GONE

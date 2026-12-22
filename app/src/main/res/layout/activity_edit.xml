@@ -219,31 +219,6 @@
                 android:minHeight="48dp"
                 android:text="@string/edit_label_always_on_top" />
 
-            <!-- 仅在日历中显示：从日历里新建事件时可见（不进入倒数日列表和提醒） -->
-            <LinearLayout
-                android:id="@+id/rowCalendarOnly"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchCalendarOnly"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/edit_label_calendar_only" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginBottom="4dp"
-                    android:text="@string/edit_hint_calendar_only"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-
             <!-- ============ 日期格式（6 种常用） ============ -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilDateStyle"
