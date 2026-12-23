@@ -257,6 +257,8 @@ class PhotoCategoriesFragment : Fragment() {
                 )
                 val coverIsVideo = !item.coverMimeType.isNullOrBlank() &&
                     item.coverMimeType.startsWith("video/")
+                val coverIsMotion = item.coverMotionKind != null &&
+                    item.coverMotionKind != com.opendays.data.PhotoEntity.MOTION_NONE
                 binding.ivCover.contentDescription = ctx.getString(
                     if (coverIsVideo) R.string.photo_category_cover_video_desc
                     else R.string.photo_category_cover_desc,
@@ -264,6 +266,8 @@ class PhotoCategoriesFragment : Fragment() {
                 )
                 binding.tvCoverVideoBadge.visibility =
                     if (coverIsVideo) View.VISIBLE else View.GONE
+                binding.tvCoverMotionBadge.visibility =
+                    if (coverIsMotion) View.VISIBLE else View.GONE
                 val coverName = item.coverFileName
                 if (coverName.isNullOrBlank()) {
                     binding.ivCover.setImageDrawable(null)
@@ -275,8 +279,8 @@ class PhotoCategoriesFragment : Fragment() {
                     val repo = (ctx.applicationContext as App).photoRepository
                     PhotoImageLoader.loadThumb(
                         imageView = binding.ivCover,
-                        key = "cover:$coverName",
-                        source = repo.fileForName(coverName),
+                        key = if (coverIsMotion) "cover-motion:$coverName" else "cover:$coverName",
+                        source = if (coverIsMotion) repo.motionCoverForName(coverName) else repo.fileForName(coverName),
                         thumb = repo.thumbForFileName(coverName),
                         targetPx = 480
                     )

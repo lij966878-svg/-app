@@ -99,10 +99,28 @@ object Migrations {
         }
     }
 
+    /**
+     * v4 → v5：照片表增加动态照片（实况图）标记。
+     *
+     *  - motionKind：none / motion / moving，旧照片默认 none（普通照片）；
+     *  - motionVideoLength / motionDurationMs：内嵌实况视频的字节数与时长，旧照片默认 0。
+     *
+     * 只加列不改旧数据：升级后已有照片/视频照常显示，新导入的实况图才带标记。
+     * 之前已导入过的实况图如果还是「半张黑图」，可在照片页删除后重新添加（会重新解析并生成封面与实况视频）。
+     */
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `photos` ADD COLUMN `motionKind` TEXT NOT NULL DEFAULT 'none'")
+            db.execSQL("ALTER TABLE `photos` ADD COLUMN `motionVideoLength` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE `photos` ADD COLUMN `motionDurationMs` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     /** 全部迁移，按顺序登记 */
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
         MIGRATION_3_4,
+        MIGRATION_4_5,
     )
 }

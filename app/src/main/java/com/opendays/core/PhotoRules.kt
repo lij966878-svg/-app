@@ -125,4 +125,18 @@ object PhotoCategoryRules {
             String.format(Locale.US, "%02d:%02d", m, s)
         }
     }
+
+    /**
+     * 实况（动态照片内嵌视频）的相册角标时长，如 `3s` / `3.5s`。
+     * 实况通常只有 1–5 秒，用「秒」比 mm:ss 更直观；无效值返回空串。
+     */
+    fun formatMotionSeconds(durationMs: Long): String {
+        if (durationMs <= 0L) return ""
+        val tenths = Math.round(durationMs / 100.0)
+        return if (tenths % 10L == 0L) {
+            "${tenths / 10L}s"
+        } else {
+            String.format(Locale.US, "%.1fs", durationMs / 1000.0)
+        }
+    }
 }

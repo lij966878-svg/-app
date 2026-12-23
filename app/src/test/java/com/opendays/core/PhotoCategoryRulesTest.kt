@@ -92,4 +92,15 @@ class PhotoCategoryRulesTest {
         assertEquals("1:02:03", PhotoCategoryRules.formatDuration(3_723_000L))
         assertEquals("", PhotoCategoryRules.formatDuration(-1L))
     }
+
+    @Test
+    fun `实况秒数格式化`() {
+        assertEquals("", PhotoCategoryRules.formatMotionSeconds(0L))
+        assertEquals("", PhotoCategoryRules.formatMotionSeconds(-5L))
+        assertEquals("1s", PhotoCategoryRules.formatMotionSeconds(1_000L))
+        assertEquals("3s", PhotoCategoryRules.formatMotionSeconds(3_000L))
+        assertEquals("2s", PhotoCategoryRules.formatMotionSeconds(2_040L))
+        assertEquals("3.5s", PhotoCategoryRules.formatMotionSeconds(3_500L))
+        assertEquals("0.4s", PhotoCategoryRules.formatMotionSeconds(360L))
+    }
 }

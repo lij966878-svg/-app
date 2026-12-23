@@ -22,6 +22,25 @@
         android:contentDescription="@null"
         android:scaleType="centerCrop" />
 
+    <!-- 实况图角标：左上角小胶囊，说明这一项是可以播放的实况 -->
+    <TextView
+        android:id="@+id/tvMotionBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="4dp"
+        android:background="@drawable/bg_photo_count_pill"
+        android:includeFontPadding="false"
+        android:paddingStart="5dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="5dp"
+        android:paddingBottom="2dp"
+        android:text="@string/photo_motion_badge"
+        android:textColor="@color/photo_count_ink"
+        android:textSize="10sp"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
     <TextView
         android:id="@+id/tvVideoBadge"
         android:layout_width="wrap_content"

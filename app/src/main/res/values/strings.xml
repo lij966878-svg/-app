@@ -125,7 +125,17 @@
 <string name="photo_video_badge">视频</string>
 <string name="photo_video_badge_fmt">▶ %1$s</string>
 <string name="photo_file_missing">文件不存在，可能已被删除</string>
-<string name="photo_video_play_failed">视频播放失败，可能是格式不受支持</string>
+    <string name="photo_video_play_failed">视频播放失败，可能是格式不受支持</string>
+    <!-- 实况图（动态照片）：封面取帧 + 内嵌实况视频播放 -->
+    <string name="photo_motion_badge">实况</string>
+    <string name="photo_motion_badge_fmt">实况 · %1$s</string>
+    <string name="photo_motion_cover_note">实况封面</string>
+    <string name="photo_motion_play">播放实况</string>
+    <string name="photo_motion_playing">实况播放中</string>
+    <string name="photo_motion_paused">实况已暂停，点一下继续</string>
+    <string name="photo_motion_play_failed">实况视频无法播放（提取失败或编码不受支持）</string>
+    <string name="photo_motion_extracting">正在准备实况…</string>
+    <string name="photo_motion_meta">实况 · %1$s</string>
     <string name="event_pinned_date_fmt">置顶，%1$s</string>
 
 </resources>

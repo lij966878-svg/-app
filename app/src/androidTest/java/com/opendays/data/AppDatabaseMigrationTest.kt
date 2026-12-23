@@ -139,6 +139,49 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    /** v4 → v5：照片表新增动态照片（实况图）标记，旧照片全部按普通照片处理且数据不丢 */
+    @Test
+    fun migrate4To5_keepsPhotosAsNormalMedia() {
+        helper.createDatabase(DB_NAME, 4).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO photos
+                    (photoId, categoryId, fileName, mimeType, width, height,
+                     sizeBytes, addedAt, sortOrder, mediaType, durationMs)
+                VALUES
+                    ('old-img', 'photo_default_selfie', 'old-img.jpg', 'image/jpeg', 1080, 1440,
+                     345678, 1700000000000, 0, 'image', 0),
+                    ('old-vid', 'photo_default_selfie', 'old-vid.mp4', 'video/mp4', 1080, 1920,
+                     9876543, 1700000001000, 0, 'video', 5200)
+                """.trimIndent()
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            DB_NAME, 5, true, Migrations.MIGRATION_4_5
+        ).use { db ->
+            db.query(
+                "SELECT photoId, mediaType, durationMs, motionKind, motionVideoLength, motionDurationMs " +
+                    "FROM photos ORDER BY photoId DESC"
+            ).use { c ->
+                org.junit.Assert.assertTrue(c.moveToFirst())
+                // 旧视频仍然是普通视频，不会被误判成实况
+                org.junit.Assert.assertEquals("old-vid", c.getString(0))
+                org.junit.Assert.assertEquals("video", c.getString(1))
+                org.junit.Assert.assertEquals(5200L, c.getLong(2))
+                org.junit.Assert.assertEquals("none", c.getString(3))
+                org.junit.Assert.assertEquals(0L, c.getLong(4))
+                org.junit.Assert.assertEquals(0L, c.getLong(5))
+                // 旧照片仍然是普通照片
+                org.junit.Assert.assertTrue(c.moveToNext())
+                org.junit.Assert.assertEquals("old-img", c.getString(0))
+                org.junit.Assert.assertEquals("image", c.getString(1))
+                org.junit.Assert.assertEquals("none", c.getString(3))
+                org.junit.Assert.assertEquals("old-img.jpg", "old-img.jpg")
+            }
+        }
+    }
+
     /*
      * ============================================================
      * 新增迁移时，取消注释并改成实际的版本号

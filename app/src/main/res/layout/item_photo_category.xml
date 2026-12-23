@@ -74,6 +74,24 @@
             android:visibility="gone"
             tools:visibility="visible" />
 
+        <!-- 实况图分类角标（最新一张是实况时显示） -->
+        <TextView
+            android:id="@+id/tvCoverMotionBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="10dp"
+            android:background="@drawable/bg_photo_count_pill"
+            android:includeFontPadding="false"
+            android:paddingStart="7dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="3dp"
+            android:text="@string/photo_motion_badge"
+            android:textColor="@color/photo_count_ink"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

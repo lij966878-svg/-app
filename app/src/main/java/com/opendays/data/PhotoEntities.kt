@@ -73,13 +73,41 @@ data class PhotoEntity(
 
     /** 视频时长（毫秒）；图片为 0 */
     @ColumnInfo(name = "durationMs")
-    val durationMs: Long = 0L
+    val durationMs: Long = 0L,
+
+    /**
+     * 动态照片（实况图）类型：none / motion / moving。
+     *
+     * - none：普通照片或普通视频；
+     * - motion：Google Motion Photo 协议（Pixel、小米、OPPO、vivo 等），静图末尾内嵌 MP4；
+     * - moving：华为 / 荣耀动态照片，末尾带 60 字节 LIVE_ 尾标。
+     *
+     * 动态照片本身仍是一条图片记录（mediaType=image）：封面显示归一化后的静图，
+     * 点开查看时可从内嵌视频播放「实况」。内嵌视频不占单独记录、不单独出现在列表。
+     */
+    @ColumnInfo(name = "motionKind", defaultValue = "'none'")
+    val motionKind: String = MOTION_NONE,
+
+    /** 内嵌实况视频的字节数（毫秒优先的时长仍记在 durationMs）；普通照片为 0 */
+    @ColumnInfo(name = "motionVideoLength", defaultValue = "0")
+    val motionVideoLength: Long = 0L,
+
+    /** 内嵌实况视频相对静图的时长（毫秒）；未知为 0 */
+    @ColumnInfo(name = "motionDurationMs", defaultValue = "0")
+    val motionDurationMs: Long = 0L
 ) {
     val isVideo: Boolean get() = mediaType == MEDIA_TYPE_VIDEO
+
+    /** 是否是动态照片（静图 + 内嵌实况视频） */
+    val isMotionPhoto: Boolean get() = motionKind != MOTION_NONE
 
     companion object {
         const val MEDIA_TYPE_IMAGE = "image"
         const val MEDIA_TYPE_VIDEO = "video"
+
+        const val MOTION_NONE = "none"
+        const val MOTION_MOTION = "motion"
+        const val MOTION_MOVING = "moving"
     }
 }
 
@@ -91,5 +119,6 @@ data class PhotoCategorySummary(
     @ColumnInfo(name = "createAt") val createAt: Long,
     @ColumnInfo(name = "photoCount") val photoCount: Int,
     @ColumnInfo(name = "coverFileName") val coverFileName: String?,
-    @ColumnInfo(name = "coverMimeType") val coverMimeType: String? = null
+    @ColumnInfo(name = "coverMimeType") val coverMimeType: String? = null,
+    @ColumnInfo(name = "coverMotionKind", defaultValue = "'none'") val coverMotionKind: String? = null
 )

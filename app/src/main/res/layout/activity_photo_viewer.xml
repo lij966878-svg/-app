@@ -35,6 +35,23 @@
             android:layout_gravity="center"
             android:visibility="gone" />
 
+        <!-- 实况播放提示：播放中 / 已暂停（点一下继续）/ 无法播放 -->
+        <TextView
+            android:id="@+id/tvMotionHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="18dp"
+            android:background="@drawable/bg_photo_count_pill"
+            android:includeFontPadding="false"
+            android:paddingStart="12dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="6dp"
+            android:textColor="@color/photo_count_ink"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
         <ProgressBar
             android:id="@+id/progressViewer"
             style="?android:attr/progressBarStyleLarge"

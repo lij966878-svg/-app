@@ -323,7 +323,19 @@ class PhotoGalleryActivity : AppCompatActivity() {
             fun bind(photo: PhotoEntity) {
                 val repo = (binding.root.context.applicationContext as App).photoRepository
                 val ctx = binding.root.context
-                if (photo.isVideo) {
+                // 动态照片（实况图）已归一化为独立封面：始终用归一化封面，不再把拼接文件交给解码器
+                if (photo.isMotionPhoto) {
+                    PhotoImageLoader.loadThumb(
+                        imageView = binding.ivPhoto,
+                        key = "grid-motion:${photo.fileName}",
+                        source = repo.motionCoverForName(photo.fileName),
+                        thumb = repo.thumbForFileName(photo.fileName),
+                        targetPx = 360
+                    )
+                    binding.tvVideoBadge.visibility = View.GONE
+                    binding.tvMotionBadge.visibility = View.VISIBLE
+                } else if (photo.isVideo) {
+                    binding.tvMotionBadge.visibility = View.GONE
                     PhotoImageLoader.loadThumb(
                         imageView = binding.ivPhoto,
                         key = "grid:${photo.fileName}",
@@ -339,6 +351,7 @@ class PhotoGalleryActivity : AppCompatActivity() {
                         ctx.getString(R.string.photo_video_badge)
                     }
                 } else {
+                    binding.tvMotionBadge.visibility = View.GONE
                     binding.tvVideoBadge.visibility = View.GONE
                     PhotoImageLoader.loadThumb(
                         imageView = binding.ivPhoto,
