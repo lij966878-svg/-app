@@ -98,14 +98,27 @@ update.manifestUrl=https://raw.githubusercontent.com/你的用户名/更新仓�
 |---|---|
 | `update/UpdateCheck.kt` | 结果模型 + 版本号语义比较 |
 | `update/UpdateSource.kt` | 两种模式的网络请求与 JSON 解析 |
-| `update/UpdateDownloader.kt` | 下载 APK（断点续传、自动重试、镜像回退、私有仓库 302 处理、SHA-256 校验） |
-| `update/DownloadSources.kt` | 下载线路候选、Content-Range 解析、错误文案转换 |
+| `update/UpdateDownloader.kt` | 下载 APK（并发测速选线、4 连接分段并行、断点续传、自动重试、镜像回退、私有仓库 302 处理、SHA-256 校验） |
+| `update/DownloadSources.kt` | 下载线路候选、分段规划、Content-Range 解析、错误文案转换 |
 | `update/GitHubHtmlParser.kt` | 公开 Release 网页解析 |
 | `update/ApkInstaller.kt` | FileProvider + 安装 Intent + 未知来源权限 |
 | `update/UpdateManager.kt` | 节流、「跳过此版本」、**安装前备份** |
 | `ui/UpdateSheet.kt` | 弹窗 UI（检查 → 下载进度 → 安装） |
 
 ### 私有仓库下载的关键细节
+
+### 下载加速（v1.0.28）
+
+国内网络单连接访问 GitHub Release 附件常被限速（几十 KB/s），3MB 的包要几分钟。现在的流程：
+
+1. `probeAll`：对主线路和每个镜像并发发 `Range: bytes=0-65535` 的探测请求（6s 超时），
+   同时记录「读取 64KB 耗时、是否返回 206、Content-Range 里的文件总大小、重定向后的最终地址」；
+2. `parallelDownload`：若最快线路支持 Range 且文件 ≥ 512KB，按 256KB 分段（`DownloadSources.planRanges`），
+   用 4 条连接的线程池并行下载各段到 `cacheDir/update/.update-work-<name>/seg-N.part`，
+   每段最多重试 3 次并轮换备用线路，进度通过原子计数汇总（约 120ms 节流回调一次）；
+3. 全部段完成后按序合并到目标文件，校验长度与 SHA-256；失败自动回退旧版单连接逻辑。
+
+> 分段下载不做跨会话断点续传（重启从 0 开始，但 4 连接并行本身已经很快）；旧版单连接的 `Range` 续传逻辑保留在回退路径里。
 
 `browser_download_url` 对私有仓库也需要鉴权，而且会 302 跳到
 `objects.githubusercontent.com`（预签名 URL，不需要 Token）。

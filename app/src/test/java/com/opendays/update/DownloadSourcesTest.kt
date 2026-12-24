@@ -58,4 +58,41 @@ class DownloadSourcesTest {
         val e = IOException("Connection reset", IOException("something"))
         assertTrue(DownloadSources.describeFailure(e).contains("网络连接中断"))
     }
+
+    @Test
+    fun `大文件按256KB切段且首尾覆盖完整无重叠`() {
+        val total = 3_084_092L
+        val ranges = DownloadSources.planRanges(total)
+        assertEquals((total + 256 * 1024 - 1) / (256 * 1024), ranges.size.toLong())
+        assertEquals(0L, ranges.first().start)
+        assertEquals(total - 1L, ranges.last().endInclusive)
+        for (i in 0 until ranges.size - 1) {
+            assertEquals(ranges[i].endInclusive + 1L, ranges[i + 1].start)
+            assertTrue(ranges[i].length > 0)
+        }
+        assertEquals(total, ranges.sumOf { it.length })
+        assertEquals(12, ranges.size) // 3084092 / 262144 = 11.76 → 12 段
+    }
+
+    @Test
+    fun `正好整段和极小文件的分段`() {
+        assertEquals(listOf(0L to 262143L), DownloadSources.planRanges(262144L).map { it.start to it.endInclusive })
+        val tiny = DownloadSources.planRanges(100L)
+        assertEquals(1, tiny.size)
+        assertEquals(0L, tiny[0].start)
+        assertEquals(99L, tiny[0].endInclusive)
+        assertTrue(DownloadSources.planRanges(0L).isEmpty())
+        assertTrue(DownloadSources.planRanges(-10L).isEmpty())
+    }
+
+    @Test
+    fun `分段数量有上限且仍然覆盖完整`() {
+        val total = 64L * 1024 * 1024 * 1024 // 64GB 极端大小
+        val ranges = DownloadSources.planRanges(total)
+        assertTrue("段数不应超过上限，实际 ${ranges.size}", ranges.size <= 64)
+        assertEquals(0L, ranges.first().start)
+        assertEquals(total - 1L, ranges.last().endInclusive)
+        assertEquals(total, ranges.sumOf { it.length })
+        for (i in 0 until ranges.size - 1) assertEquals(ranges[i].endInclusive + 1L, ranges[i + 1].start)
+    }
 }

@@ -18,6 +18,21 @@ object DownloadSources {
         "https://ghproxy.net/"
     )
 
+    /** 小于这个大小的文件不做分段并行（探测 / 建连接的开销不划算） */
+    const val MIN_PARALLEL_BYTES = 512L * 1024L
+
+    /** 并行下载时的默认分段大小：每段 256KB，由一条连接负责 */
+    const val DEFAULT_CHUNK_BYTES = 256L * 1024L
+
+    /** 分段数量上限：文件再大也不会切出过多的小段 */
+    private const val MAX_SEGMENTS = 64
+
+    /** 一个下载分段：[start, endInclusive] 闭区间字节范围 */
+    data class ByteRange(val index: Int, val start: Long, val endInclusive: Long) {
+        /** 本段字节数（> 0） */
+        val length: Long get() = endInclusive - start + 1L
+    }
+
     /**
      * 下载候选地址：主地址在前；GitHub Release 附件追加镜像地址。
      * 非 GitHub Release 地址（例如自建清单里的 CDN）只返回原地址。
@@ -37,6 +52,32 @@ object DownloadSources {
         val lower = url.lowercase()
         return (lower.startsWith("https://github.com/") || lower.startsWith("http://github.com/")) &&
                 lower.contains("/releases/download/")
+    }
+
+    /**
+     * 把总大小 [total] 字节切成若干连续分段，覆盖 `[0, total)` 无重叠、无遗漏。
+     *
+     *  - 每段约 [chunkBytes] 字节；
+     *  - 段数超过 [MAX_SEGMENTS] 时自动放大段大小，保证段数不超过上限；
+     *  - [total] <= 0 返回空列表。
+     */
+    fun planRanges(total: Long, chunkBytes: Long = DEFAULT_CHUNK_BYTES): List<ByteRange> {
+        if (total <= 0L) return emptyList()
+        val wanted = chunkBytes.coerceAtLeast(1L)
+        var chunk = wanted
+        val count = (total + chunk - 1L) / chunk
+        if (count > MAX_SEGMENTS) {
+            chunk = (total + MAX_SEGMENTS - 1L) / MAX_SEGMENTS
+        }
+        val ranges = ArrayList<ByteRange>()
+        var start = 0L
+        var index = 0
+        while (start < total) {
+            val end = minOf(total - 1L, start + chunk - 1L)
+            ranges.add(ByteRange(index++, start, end))
+            start = end + 1L
+        }
+        return ranges
     }
 
     /** 解析 `Content-Range: bytes 0-1023/2922958` 的总长度；没有返回 null */
