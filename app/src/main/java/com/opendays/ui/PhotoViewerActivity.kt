@@ -2,6 +2,7 @@ package com.opendays.ui
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
@@ -22,10 +23,13 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 照片/视频/实况图查看页：全屏黑底。
- *  - 图片：按屏幕尺寸采样解码后显示；
- *  - 视频：应用内 VideoView 播放（带播放控制条），不会跳出到其它应用；
- *  - 实况图（动态照片）：先显示归一化封面（不再拿「静图+内嵌视频」的拼接文件解码），
+ * 照片 / 长图 / 视频 / 实况图 查看页：全屏黑底。
+ *
+ *  - 图片与长图：交给 [ZoomImageView]，支持双指缩放、拖动平移、双击放大/还原、惯性滑动；
+ *    长图放大到超过底图分辨率时，按瓦片从原文件分块解码（BitmapRegionDecoder），
+ *    既能看到原生细节又不会整张长图解码爆内存。
+ *  - 视频：应用内 VideoView 播放（带播放控制条），不会跳出到其它应用。
+ *  - 实况图：先显示归一化封面（不再拿「静图+内嵌视频」的拼接文件解码），
  *    再播放从里面原样抽出的实况视频；点一下画面可以暂停/继续/重播。
  */
 class PhotoViewerActivity : AppCompatActivity() {
@@ -51,12 +55,12 @@ class PhotoViewerActivity : AppCompatActivity() {
         binding.tvPhotoMeta.applyBottomInset()
         applySystemBarIcons(whiteOnTopBar = true)
 
+        binding.zoomImage.onZoomChanged = { relative -> updateZoomBadge(relative) }
+        binding.zoomImage.onTap = { toggleMotion() }
+
         val photoId = intent.getStringExtra(EXTRA_PHOTO_ID).orEmpty()
         val fileName = intent.getStringExtra(EXTRA_FILE_NAME).orEmpty()
         val mime = intent.getStringExtra(EXTRA_MIME).orEmpty()
-
-        val metrics = resources.displayMetrics
-        val targetPx = maxOf(metrics.widthPixels, metrics.heightPixels).coerceAtLeast(1080)
 
         lifecycleScope.launch {
             val photo = runCatching { repository.getPhoto(photoId) }.getOrNull()
@@ -72,23 +76,14 @@ class PhotoViewerActivity : AppCompatActivity() {
             val file = repository.fileForName(realName)
             if (!file.exists()) {
                 binding.progressViewer.visibility = View.GONE
-                binding.ivFull.visibility = View.GONE
+                binding.zoomImage.visibility = View.GONE
                 binding.tvPhotoMeta.text = getString(R.string.photo_file_missing)
                 return@launch
             }
             when {
-                isMotion -> showMotionPhoto(photo!!, realName, targetPx)
+                isMotion -> showMotionPhoto(photo!!, realName)
                 isVideo -> playVideo(file)
-                else -> {
-                    binding.videoPlayer.visibility = View.GONE
-                    PhotoImageLoader.loadFull(
-                        imageView = binding.ivFull,
-                        key = "full:$realName",
-                        source = file,
-                        targetPx = targetPx
-                    )
-                    binding.progressViewer.visibility = View.GONE
-                }
+                else -> showZoomableImage(file)
             }
 
             if (photo != null) {
@@ -121,50 +116,104 @@ class PhotoViewerActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------
+    // 普通图片 / 长图：可缩放查看
+    // ------------------------------------------------------------------
+
+    private fun showZoomableImage(file: File) {
+        binding.videoPlayer.visibility = View.GONE
+        binding.zoomImage.visibility = View.VISIBLE
+        lifecycleScope.launch {
+            val spec = withContext(Dispatchers.IO) { buildSpec(file) }
+            if (isDestroyed || isFinishing) return@launch
+            binding.progressViewer.visibility = View.GONE
+            if (spec == null) {
+                // 既不是可识别的静态图（如损坏文件 / 不支持的动图）：显示占位，不崩
+                binding.zoomImage.visibility = View.GONE
+                binding.tvPhotoMeta.text = getString(R.string.photo_image_decode_failed)
+                return@launch
+            }
+            binding.zoomImage.setImage(spec)
+        }
+    }
+
+    /**
+     * 读取图片尺寸与 EXIF 方向，构造 [ZoomImageView.Spec]。
+     * 只读文件头，不解码整张图，很快。
+     */
+    private fun buildSpec(file: File): ZoomImageView.Spec? {
+        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        runCatching { BitmapFactory.decodeFile(file.absolutePath, opts) }
+        val w = opts.outWidth
+        val h = opts.outHeight
+        if (w <= 0 || h <= 0) return null
+        val (rotation, flip) = runCatching {
+            val exif = android.media.ExifInterface(file.absolutePath)
+            when (exif.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)) {
+                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90 to false
+                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180 to false
+                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270 to false
+                android.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> 0 to true
+                android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180 to true
+                android.media.ExifInterface.ORIENTATION_TRANSPOSE -> 90 to true
+                android.media.ExifInterface.ORIENTATION_TRANSVERSE -> 270 to true
+                else -> 0 to false
+            }
+        }.getOrDefault(0 to false)
+        return ZoomImageView.Spec(
+            file = file, rawWidth = w, rawHeight = h,
+            rotationDegrees = rotation, flipHorizontal = flip
+        )
+    }
+
+    /** 缩放角标：适配整图（1.0×）时隐藏，放大后显示如 `2.4×` */
+    private fun updateZoomBadge(relative: Float) {
+        if (relative <= 1.05f) {
+            binding.tvZoomBadge.visibility = View.GONE
+        } else {
+            binding.tvZoomBadge.text = String.format(Locale.US, "%.1f×", relative)
+            binding.tvZoomBadge.visibility = View.VISIBLE
+        }
+    }
+
+    // ------------------------------------------------------------------
     // 实况图：封面 + 内嵌视频播放
     // ------------------------------------------------------------------
 
-    private fun showMotionPhoto(photo: com.opendays.data.PhotoEntity, realName: String, targetPx: Int) {
+    private fun showMotionPhoto(photo: com.opendays.data.PhotoEntity, realName: String) {
         motionActive = true
         binding.progressViewer.visibility = View.VISIBLE
         binding.tvMotionHint.visibility = View.GONE
+        binding.videoPlayer.visibility = View.GONE
+        binding.zoomImage.visibility = View.GONE
 
         // 封面：查看页专用大图封面（视频封面帧 / 归一化静图）；都没有时退回列表缩略图
         val coverFile = sequenceOf(
             repository.motionCoverForName(realName),
             repository.thumbForFileName(realName)
         ).firstOrNull { it.isFile && it.length() > 0L }
-        if (coverFile != null) {
-            PhotoImageLoader.loadFull(
-                imageView = binding.ivFull,
-                key = "motion-cover:$realName",
-                source = coverFile,
-                targetPx = targetPx
-            )
-        } else {
-            // 极端兜底：没有任何派生封面时显示占位色，不直接解拼接文件
-            binding.ivFull.setImageDrawable(null)
-        }
-        binding.ivFull.visibility = View.VISIBLE
-
-        // 点画面：暂停 / 继续 / 重播
-        binding.root.setOnClickListener { toggleMotion() }
-        binding.videoPlayer.setOnClickListener { toggleMotion() }
 
         lifecycleScope.launch {
             // 实况视频在导入时已经抽出；这里只做丢失时的按需补齐
-            val clip = withContext(Dispatchers.IO) {
-                runCatching { repository.ensureMotionVideo(photo) }.getOrNull()
+            val pair = withContext(Dispatchers.IO) {
+                val clip = runCatching { repository.ensureMotionVideo(photo) }.getOrNull()
+                val spec = coverFile?.let { f -> runCatching { buildSpec(f) }.getOrNull() }
+                clip to spec
             }
             if (isDestroyed || isFinishing) return@launch
             binding.progressViewer.visibility = View.GONE
-            if (clip == null || !clip.isFile || clip.length() <= 0L) {
+            motionClip = pair.first
+
+            if (pair.second != null) {
+                binding.zoomImage.visibility = View.VISIBLE
+                binding.zoomImage.setImage(pair.second!!)
+            }
+
+            if (pair.first == null || !pair.first!!.isFile || pair.first!!.length() <= 0L) {
                 motionPlaying = false
                 binding.tvMotionHint.text = getString(R.string.photo_motion_play_failed)
                 binding.tvMotionHint.visibility = View.VISIBLE
                 return@launch
             }
-            motionClip = clip
             startMotionPlayback()
         }
     }
@@ -178,20 +227,19 @@ class PhotoViewerActivity : AppCompatActivity() {
         binding.videoPlayer.visibility = View.VISIBLE
         binding.videoPlayer.setOnPreparedListener { mp: MediaPlayer ->
             mp.isLooping = false
-            // 部分机型首帧准备完成时音量键会抢焦点，这里不要主动请求音频焦点打断音乐
             binding.videoPlayer.start()
         }
+        // 播放过程中 VideoView 盖在封面上方：点视频画面同样切换 暂停/继续/重播
+        binding.videoPlayer.setOnClickListener { toggleMotion() }
         binding.videoPlayer.setOnCompletionListener {
             motionPlaying = false
             binding.videoPlayer.visibility = View.GONE
-            binding.ivFull.visibility = View.VISIBLE
             binding.tvMotionHint.text = getString(R.string.photo_motion_play)
             binding.tvMotionHint.visibility = View.VISIBLE
         }
         binding.videoPlayer.setOnErrorListener { _, _, _ ->
             motionPlaying = false
             binding.videoPlayer.visibility = View.GONE
-            binding.ivFull.visibility = View.VISIBLE
             binding.tvMotionHint.text = getString(R.string.photo_motion_play_failed)
             binding.tvMotionHint.visibility = View.VISIBLE
             true
@@ -224,7 +272,8 @@ class PhotoViewerActivity : AppCompatActivity() {
             binding.tvPhotoMeta.text = getString(R.string.photo_file_missing)
             return
         }
-        binding.ivFull.visibility = View.GONE
+        binding.zoomImage.visibility = View.GONE
+        binding.progressViewer.visibility = View.GONE
         binding.videoPlayer.visibility = View.VISIBLE
         val controller = MediaController(this)
         controller.setAnchorView(binding.videoPlayer)
@@ -252,6 +301,7 @@ class PhotoViewerActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         runCatching { binding.videoPlayer.stopPlayback() }
+        binding.zoomImage.release()
         super.onDestroy()
     }
 

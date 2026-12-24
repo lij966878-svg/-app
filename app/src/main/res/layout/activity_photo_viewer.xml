@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -17,16 +18,17 @@
         app:titleTextColor="#FFFFFFFF" />
 
     <FrameLayout
+        android:id="@+id/stage"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <ImageView
-            android:id="@+id/ivFull"
+        <!-- 图片 / 长图：支持双指缩放、拖动平移、双击放大/还原、惯性滑动；实况图显示封面 -->
+        <com.opendays.ui.ZoomImageView
+            android:id="@+id/zoomImage"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:contentDescription="@string/photo_viewer_title"
-            android:scaleType="fitCenter" />
+            android:contentDescription="@string/photo_viewer_title" />
 
         <android.widget.VideoView
             android:id="@+id/videoPlayer"
@@ -51,6 +53,24 @@
             android:textColor="@color/photo_count_ink"
             android:textSize="12sp"
             android:visibility="gone" />
+
+        <!-- 缩放倍数角标：放大时显示（如 2.4×），适配整图时隐藏 -->
+        <TextView
+            android:id="@+id/tvZoomBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_photo_count_pill"
+            android:includeFontPadding="false"
+            android:paddingStart="10dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp"
+            android:textColor="@color/photo_count_ink"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="2.4×" />
 
         <ProgressBar
             android:id="@+id/progressViewer"

@@ -110,7 +110,8 @@
 <string name="photo_video_badge">Video</string>
 <string name="photo_video_badge_fmt">▶ %1$s</string>
 <string name="photo_file_missing">File not found; it may have been deleted</string>
-<string name="photo_video_play_failed">Video failed to play; the format may be unsupported</string>
+    <string name="photo_video_play_failed">Video failed to play; the format may be unsupported</string>
+    <string name="photo_image_decode_failed">Unable to display this image (it may be corrupted or unsupported)</string>
     <string name="event_pinned_date_fmt">Pinned, %1$s</string>
 
 </resources>

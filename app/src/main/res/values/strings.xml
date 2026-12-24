@@ -136,6 +136,7 @@
     <string name="photo_motion_play_failed">实况视频无法播放（提取失败或编码不受支持）</string>
     <string name="photo_motion_extracting">正在准备实况…</string>
     <string name="photo_motion_meta">实况 · %1$s</string>
+    <string name="photo_image_decode_failed">无法显示这张图片（文件可能已损坏或格式不受支持）</string>
     <string name="event_pinned_date_fmt">置顶，%1$s</string>
 
 </resources>
