@@ -10,6 +10,11 @@
         name="update"
         path="update/" />
 
+    <!-- 分享的倒数日卡片图：cacheDir/share/ -->
+    <cache-path
+        name="share"
+        path="share/" />
+
     <!-- 更新前自动备份：外部私有目录/backups/ -->
     <external-files-path
         name="backups"

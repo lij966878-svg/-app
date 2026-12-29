@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 事件卡片详情页背景：深夜蓝渐变 + 两个柔光圆，区别于常见倒数日应用的木纹底 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#FF1D4268"
+                android:centerColor="#FF173459"
+                android:endColor="#FF0E2238" />
+        </shape>
+    </item>
+    <item
+        android:width="220dp"
+        android:height="220dp"
+        android:gravity="top|end"
+        android:right="-70dp"
+        android:top="-70dp">
+        <shape android:shape="oval">
+            <solid android:color="#14FFFFFF" />
+        </shape>
+    </item>
+    <item
+        android:width="260dp"
+        android:height="260dp"
+        android:gravity="bottom|start"
+        android:bottom="-110dp"
+        android:left="-90dp">
+        <shape android:shape="oval">
+            <solid android:color="#10FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

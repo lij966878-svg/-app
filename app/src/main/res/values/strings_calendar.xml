@@ -32,6 +32,11 @@
     <string name="calendar_day_events_hint">当天事件（点一下编辑，长按删除）</string>
     <string name="calendar_day_event_calendar_only">%1$s（仅日历）</string>
     <string name="calendar_manage_calendar_only_label">%1$s（仅日历）</string>
+    <!-- 管理日历事件：每行右侧删除按钮 + 删除确认 -->
+    <string name="calendar_manage_delete_desc">删除「%1$s」</string>
+    <string name="calendar_manage_empty">日历里还没有事件\n点日历任意日期可以直接添加</string>
+    <string name="calendar_manage_deleted">已删除「%1$s」，可在回收站恢复</string>
+    <string name="calendar_manage_delete_failed">删除失败，请重试</string>
     <!-- 日历里点某天直接新建「仅日历」事件的小界面 -->
     <string name="calendar_quick_add_title">在 %1$s 添加事件</string>
     <string name="calendar_quick_add_hint">仅显示在日历这一天，不进入倒数日列表和提醒</string>

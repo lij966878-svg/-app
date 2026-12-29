@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -15,16 +14,17 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.opendays.App
 import com.opendays.R
-import com.opendays.core.FormatHelper
 import com.opendays.core.DayTicker
 import com.opendays.core.EventSchedule
-import com.opendays.databinding.ActivityCalendarSettingsBinding
-import com.opendays.databinding.ItemCalendarManageBinding
+import com.opendays.core.FormatHelper
 import com.opendays.data.dueCalendar
 import com.opendays.data.endCalendar
-import kotlinx.coroutines.flow.first
+import com.opendays.databinding.ActivityCalendarSettingsBinding
+import com.opendays.databinding.ItemCalendarManageBinding
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -32,23 +32,32 @@ import kotlinx.coroutines.launch
 /**
  * 管理日历事件（对应参考图一）。
  *
- * 每行：勾选圆点 + 事件名（还有/已经）+ 右侧蓝色/橙色「N 天」块。
- * 取消勾选的事件不再显示在日历格子里；底部「全选」一键全选。
+ * 每行：勾选圆点 + 事件名（还有/已经）+ 右侧蓝色/橙色「N 天」块 + 最右删除按钮。
+ *  - 点整行：勾选/取消勾选，取消勾选的事件不再显示在日历格子里；
+ *  - 点最右删除按钮：确认后把该事件移到回收站（30 天内可在回收站恢复）；
+ *  - 底部「全选」一键全选。
  */
 class CalendarSettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityCalendarSettingsBinding
-    private val adapter = ManageAdapter { item -> toggle(item) }
+    private val repository by lazy { (application as App).repository }
+    private val adapter = ManageAdapter(
+        onToggle = { item -> toggle(item) },
+        onDelete = { item -> confirmDelete(item) }
+    )
 
     private var items: List<ManageItem> = emptyList()
 
     data class ManageItem(
         val eventId: String,
         val label: String,
+        /** 「N 天」块的数字：今天/已过事件也给出真实天数；倒数日事件显示距今天数 */
         val days: Long,
         /** true = 未来（蓝色），false = 已过（橙色） */
         val upcoming: Boolean,
-        val checked: Boolean
+        val checked: Boolean,
+        /** 删除按钮的无障碍描述用原始事件名 */
+        val rawName: String = ""
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,7 +83,7 @@ class CalendarSettingsActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(
                     // 管理页同时列出倒数日事件和在日历里新建的「仅日历」事件
-                    (application as App).repository.observeCalendarActive(),
+                    repository.observeCalendarActive(),
                     DayTicker.todayStarts()
                 ) { events, dayStartMillis ->
                     events to DayTicker.toCalendar(dayStartMillis)
@@ -117,11 +126,14 @@ class CalendarSettingsActivity : AppCompatActivity() {
                             days = days,
                             upcoming = state == FormatHelper.State.UPCOMING ||
                                     state == FormatHelper.State.TODAY,
-                            checked = e.eventId !in hidden
+                            checked = e.eventId !in hidden,
+                            rawName = e.name
                         )
                     }
                     adapter.submitList(items)
                     updateSelectAllIcon()
+                    binding.listManageEvents.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+                    binding.tvManageEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
                 }
             }
         }
@@ -136,6 +148,36 @@ class CalendarSettingsActivity : AppCompatActivity() {
         }
         adapter.submitList(items)
         updateSelectAllIcon()
+    }
+
+    /** 删除某条事件：先确认，再移到回收站（软删除，30 天内可在回收站恢复） */
+    private fun confirmDelete(item: ManageItem) {
+        val name = item.rawName.ifBlank { item.label }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.detail_action_delete)
+            .setMessage(getString(R.string.detail_delete_message_fmt, 30) + "\n\n「$name」")
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.detail_action_delete) { _, _ ->
+                lifecycleScope.launch {
+                    runCatching { repository.moveToTrash(item.eventId) }
+                        .onSuccess {
+                            // 清掉该事件的隐藏标记，避免残留
+                            val hidden = CalendarPrefs.hiddenIds(this@CalendarSettingsActivity).toMutableSet()
+                            if (hidden.remove(item.eventId)) {
+                                CalendarPrefs.setHiddenIds(this@CalendarSettingsActivity, hidden)
+                            }
+                            Snackbar.make(
+                                binding.root,
+                                getString(R.string.calendar_manage_deleted, name),
+                                Snackbar.LENGTH_LONG
+                            ).show()
+                        }
+                        .onFailure {
+                            Snackbar.make(binding.root, R.string.calendar_manage_delete_failed, Snackbar.LENGTH_LONG).show()
+                        }
+                }
+            }
+            .show()
     }
 
     private fun selectAll() {
@@ -155,7 +197,8 @@ class CalendarSettingsActivity : AppCompatActivity() {
     }
 
     private class ManageAdapter(
-        private val onToggle: (ManageItem) -> Unit
+        private val onToggle: (ManageItem) -> Unit,
+        private val onDelete: (ManageItem) -> Unit
     ) : ListAdapter<ManageItem, ManageAdapter.Holder>(Diff) {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -188,6 +231,10 @@ class CalendarSettingsActivity : AppCompatActivity() {
                     else R.drawable.bg_days_orange_end
                 )
                 binding.root.setOnClickListener { onToggle(item) }
+                binding.btnManageDelete.contentDescription = binding.root.context.getString(
+                    R.string.calendar_manage_delete_desc, item.rawName.ifBlank { item.label }
+                )
+                binding.btnManageDelete.setOnClickListener { onDelete(item) }
             }
         }
 

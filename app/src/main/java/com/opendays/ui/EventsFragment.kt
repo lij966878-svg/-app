@@ -38,8 +38,9 @@ class EventsFragment : Fragment() {
     }
 
     private val adapter = EventAdapter(
-        onEventClick = { entity -> openEdit(entity.eventId) },
-        onHeroClick = { eventId -> openEdit(eventId) },
+        // 点击卡片 / 首页大卡：进入大卡片详情页（可看大数字、存为图片、分享）
+        onEventClick = { entity -> openDetail(entity.eventId) },
+        onHeroClick = { eventId -> openDetail(eventId) },
         onEventLongClick = { entity -> showRowActions(entity) },
         onTogglePin = { entity -> viewModel.setOnTop(entity.eventId, !entity.alwaysOnTop) }
     )
@@ -162,6 +163,7 @@ class EventsFragment : Fragment() {
         val pinned = entity.alwaysOnTop
         val items = arrayOf(
             getString(if (pinned) R.string.action_unpin else R.string.action_pin),
+            getString(R.string.action_view_card),
             getString(R.string.action_edit),
             getString(R.string.action_move_to_trash)
         )
@@ -170,8 +172,9 @@ class EventsFragment : Fragment() {
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> viewModel.setOnTop(entity.eventId, !pinned)
-                    1 -> openEdit(entity.eventId)
-                    2 -> moveToTrashWithUndo(entity.eventId)
+                    1 -> openDetail(entity.eventId)
+                    2 -> openEdit(entity.eventId)
+                    3 -> moveToTrashWithUndo(entity.eventId)
                 }
             }
             .show()
@@ -179,5 +182,10 @@ class EventsFragment : Fragment() {
 
     private fun openEdit(eventId: String?) {
         startActivity(EditActivity.intent(requireContext(), eventId))
+    }
+
+    private fun openDetail(eventId: String?) {
+        if (eventId.isNullOrBlank()) return
+        startActivity(DetailActivity.intent(requireContext(), eventId))
     }
 }

@@ -92,6 +92,21 @@
                 android:paddingEnd="10dp"
                 android:paddingBottom="12dp" />
 
+            <!-- 没有任何事件时的空状态 -->
+            <TextView
+                android:id="@+id/tvManageEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:lineSpacingExtra="6dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:text="@string/calendar_manage_empty"
+                android:textColor="#FF999999"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"

@@ -60,4 +60,15 @@
             android:textColor="#FFFFFFFF"
             android:textSize="15sp" />
     </LinearLayout>
+
+    <!-- 删除按钮：只在「管理日历事件」里出现，点它把该事件移到回收站 -->
+    <ImageButton
+        android:id="@+id/btnManageDelete"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="2dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/detail_action_delete"
+        android:padding="8dp"
+        android:src="@drawable/ic_delete_row" />
 </LinearLayout>

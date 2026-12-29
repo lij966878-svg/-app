@@ -89,6 +89,13 @@
     <string name="detail_action_pin">置顶</string>
     <string name="detail_action_unpin">取消置顶</string>
     <string name="detail_action_delete">删除</string>
+    <string name="detail_action_save_image">存为图片</string>
+    <string name="detail_action_share">分享</string>
+    <string name="detail_saved_to_gallery">已保存到相册（ Pictures/OpenDays ）</string>
+    <string name="detail_save_image_failed">保存图片失败，请重试</string>
+    <string name="detail_saving_image">正在生成图片…</string>
+    <string name="detail_share_chooser_title">分享倒数日卡片</string>
+    <string name="detail_share_unavailable">没有找到可以分享的应用</string>
     <string name="detail_delete_title">移到回收站</string>
     <string name="detail_delete_message_fmt">事件将移入回收站，%1$d 天后自动清理。</string>
     <string name="detail_not_found">事件不存在或已被删除</string>

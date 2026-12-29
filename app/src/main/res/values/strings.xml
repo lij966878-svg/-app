@@ -42,6 +42,7 @@
     <string name="action_confirm">确定</string>
     <string name="action_delete">删除</string>
     <string name="action_undo">撤销</string>
+    <string name="action_view_card">查看卡片</string>
 
     <!-- 卡片 / 空状态 -->
     <string name="day_count_today">今天</string>
