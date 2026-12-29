@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 笔记页（备忘录）配色：暖米色纸面 + 琥珀强调色，和倒数日/照片页的冷蓝区分开 -->
+<resources>
+    <color name="note_page">#FFF7EFE0</color>
+    <color name="note_card">#FFFFFDF8</color>
+    <color name="note_ink">#FF3D2E1E</color>
+    <color name="note_muted">#FF9B8A72</color>
+    <color name="note_rule">#FFEADFCB</color>
+    <color name="note_accent">#FFD9822B</color>
+    <color name="note_accent_soft">#FFE8C79A</color>
+</resources>

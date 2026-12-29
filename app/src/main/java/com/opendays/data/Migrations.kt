@@ -116,11 +116,30 @@ object Migrations {
         }
     }
 
+    /**
+     * v5 → v6：新增「笔记」表（底部导航「笔记」页，类似系统备忘录）。
+     * 只建新表，不动已有表，旧数据全部保留。
+     */
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `notes` (" +
+                        "`noteId` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`content` TEXT NOT NULL, " +
+                        "`createAt` INTEGER NOT NULL, " +
+                        "`updateAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`noteId`))"
+            )
+        }
+    }
+
     /** 全部迁移，按顺序登记 */
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
         MIGRATION_3_4,
         MIGRATION_4_5,
+        MIGRATION_5_6,
     )
 }

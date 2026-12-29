@@ -47,6 +47,7 @@
 
         <activity android:name=".ui.EditActivity" android:exported="false" />
         <activity android:name=".ui.DetailActivity" android:exported="false" />
+        <activity android:name=".ui.NoteEditActivity" android:exported="false" />
         <activity android:name=".ui.SettingsActivity" android:exported="false" />
         <activity android:name=".ui.CalendarSettingsActivity" android:exported="false" />
         <activity android:name=".ui.TrashActivity" android:exported="false" />

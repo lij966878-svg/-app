@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 底部导航：倒数日 / 日历 / 节日 / 照片 / 笔记 / 更多（6 项，由 OpenDaysBottomNavView 放开 5 项上限） -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/nav_events"
@@ -16,6 +17,10 @@
         android:id="@+id/nav_photo"
         android:icon="@drawable/ic_nav_photo"
         android:title="@string/nav_photo" />
+    <item
+        android:id="@+id/nav_notes"
+        android:icon="@drawable/ic_nav_notes"
+        android:title="@string/nav_notes" />
     <item
         android:id="@+id/nav_more"
         android:icon="@drawable/ic_nav_more"

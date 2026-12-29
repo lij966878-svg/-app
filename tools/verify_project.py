@@ -77,6 +77,39 @@ def collect_files(subdir, ext):
     return out
 
 
+def collect_drawables():
+    """所有 drawable* 目录（drawable、drawable-nodpi、drawable-v24 …）里的文件都算资源。"""
+    out = set()
+    if not os.path.isdir(RES):
+        return out
+    for d in os.listdir(RES):
+        if d == 'drawable' or d.startswith('drawable-'):
+            base = os.path.join(RES, d)
+            if not os.path.isdir(base):
+                continue
+            for f in os.listdir(base):
+                if f.endswith(('.xml', '.png', '.webp', '.jpg')):
+                    out.add(os.path.splitext(f)[0])
+    return out
+
+
+def collect_color_state_lists():
+    """res/color/*.xml 颜色状态列表（ColorStateList）也是合法的 @color 资源。"""
+    out = set()
+    base = os.path.join(RES, 'color')
+    if not os.path.isdir(base):
+        return out
+    for d in os.listdir(RES):
+        if d == 'color' or d.startswith('color-'):
+            base = os.path.join(RES, d)
+            if not os.path.isdir(base):
+                continue
+            for f in os.listdir(base):
+                if f.endswith('.xml'):
+                    out.add(f[:-4])
+    return out
+
+
 def collect_arrays():
     names = set()
     for dirpath, _, files in os.walk(RES):
@@ -94,9 +127,9 @@ def collect_arrays():
 IDS = collect_ids()
 STRINGS = collect_named('string')
 STYLES = collect_named('style')
-COLORS = collect_named('color')
+COLORS = collect_named('color') | collect_color_state_lists()
 LAYOUTS = collect_files('layout', '.xml')
-DRAWABLES = collect_files('drawable', '.xml') | collect_files('drawable', '.png')
+DRAWABLES = collect_drawables()
 MENUS = collect_files('menu', '.xml')
 ARRAYS = collect_arrays()
 XML_DIR = {f[:-4] for f in os.listdir(os.path.join(RES, 'xml'))} if os.path.isdir(os.path.join(RES, 'xml')) else set()

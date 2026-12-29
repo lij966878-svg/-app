@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 笔记（备忘录）页的文案：底部导航「笔记」+ 列表 + 编辑页 -->
+<resources>
+    <string name="nav_notes">笔记</string>
+    <string name="note_title">笔记</string>
+    <string name="note_hint">自动保存 · 仅存本机</string>
+    <string name="notes_count_fmt">共 %1$d 条笔记</string>
+    <string name="note_new">新建笔记</string>
+    <string name="note_empty_icon">✎</string>
+    <string name="note_empty_title">还没有笔记</string>
+    <string name="note_empty_hint">点右上角 + 或下面按钮，写下第一条备忘录；标题可以不填，会直接用正文第一行</string>
+
+    <string name="notes_delete_title">删除这条笔记？</string>
+    <string name="notes_delete_message_fmt">「%1$s」删除后无法恢复。</string>
+    <string name="notes_clear_title">清空全部笔记？</string>
+    <string name="notes_clear_message">所有笔记都会被删除，且无法恢复。</string>
+    <string name="notes_clear_confirm">清空</string>
+
+    <string name="note_edit_title">笔记</string>
+    <string name="note_title_hint">标题</string>
+    <string name="note_content_hint">开始写点什么…</string>
+    <string name="note_done">完成</string>
+    <string name="note_action_delete">删除笔记</string>
+    <string name="note_updated_at_fmt">最后修改：%1$s</string>
+    <string name="note_saved">已保存</string>
+    <string name="note_save_failed">保存失败，请重试</string>
+    <string name="note_not_found">笔记不存在或已被删除</string>
+    <string name="note_delete_message">删除后无法恢复。</string>
+    <string name="note_deleted">已删除笔记</string>
+</resources>

@@ -6,6 +6,7 @@ import androidx.room.Room
 import com.opendays.data.AppDatabase
 import com.opendays.data.EventRepository
 import com.opendays.data.Migrations
+import com.opendays.data.NoteRepository
 import com.opendays.data.PhotoRepository
 import com.opendays.reminder.ReminderScheduler
 import com.opendays.ui.EditViewModel
@@ -37,6 +38,10 @@ class App : Application() {
 
     /** 进程内唯一照片仓库实例，由 [onCreate] 赋值 */
     lateinit var photoRepository: PhotoRepository
+        private set
+
+    /** 进程内唯一笔记仓库实例，由 [onCreate] 赋值 */
+    lateinit var noteRepository: NoteRepository
         private set
 
     override fun onCreate() {
@@ -77,6 +82,8 @@ class App : Application() {
             context = this,
             photoDao = database.photoDao()
         )
+
+        noteRepository = NoteRepository(database.noteDao())
     }
 
     companion object {

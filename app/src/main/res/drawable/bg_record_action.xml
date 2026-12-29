@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 详情页操作栏图标底：半透明白色圆形 -->
+<!-- 详情页操作按钮底：暖白色半透明圆角胶囊（木纹背景上的悬浮按钮） -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <solid android:color="#22FFFFFF" />
+    android:shape="rectangle">
+    <solid android:color="#4DFFFFFF" />
     <stroke
         android:width="1dp"
-        android:color="#33FFFFFF" />
+        android:color="#66FFFFFF" />
+    <corners android:radius="999dp" />
 </shape>

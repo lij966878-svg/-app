@@ -82,7 +82,9 @@ class DetailActivity : AppCompatActivity() {
         binding = ActivityDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.root.applyVerticalInsets()
+        // 木纹背景延伸到状态栏下面；顶栏自身避开状态栏，滚动内容避开底部导航栏
+        binding.rowTop.applyTopInset()
+        binding.scrollDetail.applyBottomInset()
         applySystemBarIcons(whiteOnTopBar = true)
 
         eventId = intent.getStringExtra(EXTRA_EVENT_ID).orEmpty()
@@ -204,14 +206,10 @@ class DetailActivity : AppCompatActivity() {
             binding.tvEndLine.visibility = View.GONE
         }
 
-        // 农历胶囊
+        // 农历胶囊（fullText() 已经带「农历…年…月…日」，直接显示，不再套一层格式串）
         if (e.lunarCalendar) {
             binding.tvLunarLine.visibility = View.VISIBLE
-            binding.tvLunarLine.text = String.format(
-                Locale.CHINA,
-                getString(R.string.detail_lunar_fmt),
-                LunarCalendar.from(snap.due).fullText()
-            )
+            binding.tvLunarLine.text = LunarCalendar.from(snap.due).fullText()
         } else {
             binding.tvLunarLine.visibility = View.GONE
         }
@@ -229,12 +227,12 @@ class DetailActivity : AppCompatActivity() {
         binding.tvCountdown.visibility = if (e.isPrecise) View.VISIBLE else View.GONE
         if (e.isPrecise) startTicker() else stopTicker()
 
-        // 元信息
+        // 元信息：DurationFormat.relative 以「现在为 0」计算，传「现在 - 事件时间」才会显示「N 天前」
         binding.tvMeta.text = String.format(
             Locale.CHINA,
             getString(R.string.detail_meta_fmt),
-            com.opendays.core.DurationFormat.relative(e.createAt - System.currentTimeMillis()),
-            com.opendays.core.DurationFormat.relative(e.lastModified - System.currentTimeMillis())
+            com.opendays.core.DurationFormat.relative(System.currentTimeMillis() - e.createAt),
+            com.opendays.core.DurationFormat.relative(System.currentTimeMillis() - e.lastModified)
         )
 
         binding.btnPin.text = getString(
@@ -413,9 +411,7 @@ class DetailActivity : AppCompatActivity() {
                 FormatHelper.State.PASSED, FormatHelper.State.ACCUMULATED -> R.color.card_header_past
             }
         )
-        val lunar = if (e.lunarCalendar) {
-            String.format(Locale.CHINA, getString(R.string.detail_lunar_fmt), LunarCalendar.from(snap.due).fullText())
-        } else null
+        val lunar = if (e.lunarCalendar) LunarCalendar.from(snap.due).fullText() else null
         val repeat = if (e.repeat != RepeatResolver.RepeatType.NONE) repeatLabel(this, e.repeat, e.interval) else null
         val data = CardPosterRenderer.buildPosterData(
             headline = headline,

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    主容器：顶部页面容器（Fragment 切换，倒数日 / 日历 / 节日 / 照片 / 更多），底部导航固定不动。
-    切换页面只替换容器内容，不再新开 Activity。
+    主容器：顶部页面容器（Fragment 切换：倒数日 / 日历 / 节日 / 照片 / 笔记 / 更多），底部导航固定不动。
+    底部导航用自定义的 OpenDaysBottomNavView（放开 Material 默认 5 项上限）。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -17,11 +17,15 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
+    <com.opendays.ui.OpenDaysBottomNavView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
+        app:elevation="8dp"
+        app:itemActiveIndicatorStyle="@style/OpenDays.NavIndicator"
+        app:itemIconTint="@color/nav_item_tint"
+        app:itemTextColor="@color/nav_item_tint"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/menu_bottom" />
 

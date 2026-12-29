@@ -109,6 +109,7 @@ class MainActivity : AppCompatActivity() {
         TAG_CALENDAR -> CalendarFragment()
         TAG_FESTIVAL -> FestivalFragment()
         TAG_PHOTO -> PhotoCategoriesFragment()
+        TAG_NOTES -> NotesFragment()
         else -> MoreFragment()
     }
 
@@ -117,6 +118,7 @@ class MainActivity : AppCompatActivity() {
         R.id.nav_calendar -> TAG_CALENDAR
         R.id.nav_festival -> TAG_FESTIVAL
         R.id.nav_photo -> TAG_PHOTO
+        R.id.nav_notes -> TAG_NOTES
         R.id.nav_more -> TAG_MORE
         else -> null
     }
@@ -202,8 +204,9 @@ class MainActivity : AppCompatActivity() {
         const val TAG_CALENDAR = "tab_calendar"
         const val TAG_FESTIVAL = "tab_festival"
         const val TAG_PHOTO = "tab_photo"
+        const val TAG_NOTES = "tab_notes"
         const val TAG_MORE = "tab_more"
 
-        val TAB_TAGS = arrayOf(TAG_EVENTS, TAG_CALENDAR, TAG_FESTIVAL, TAG_PHOTO, TAG_MORE)
+        val TAB_TAGS = arrayOf(TAG_EVENTS, TAG_CALENDAR, TAG_FESTIVAL, TAG_PHOTO, TAG_NOTES, TAG_MORE)
     }
 }

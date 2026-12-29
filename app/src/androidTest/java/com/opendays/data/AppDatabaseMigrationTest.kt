@@ -182,6 +182,41 @@ class AppDatabaseMigrationTest {
         }
     }
 
+    /** v5 → v6：新增笔记表，旧的事件/照片/视频数据全部保留 */
+    @Test
+    fun migrate5To6_addsNotesTableAndKeepsOldData() {
+        helper.createDatabase(DB_NAME, 5).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO events
+                    (eventId, name, dueDate, dueDateString, createAt, lastModified,
+                     hasEndDate, inTrash, lunarCalendar, alwaysOnTop, unStar,
+                     repeatType, interval, isPrecise, preciseTimeOffset,
+                     includeDueDate, isAccurateDate, timezoneOffset, sortOrder, calendarOnly)
+                VALUES
+                    ('old-1', '旧事件', 1790000000000, '2026-09-21', 1790000000000, 1790000000000,
+                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0)
+                """.trimIndent()
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            DB_NAME, 6, true, Migrations.MIGRATION_5_6
+        ).use { db ->
+            // 旧事件仍在
+            db.query("SELECT name FROM events WHERE eventId = 'old-1'").use { c ->
+                org.junit.Assert.assertTrue(c.moveToFirst())
+                org.junit.Assert.assertEquals("旧事件", c.getString(0))
+            }
+            // notes 表已创建且为空
+            db.query("SELECT COUNT(*) FROM notes").use { c ->
+                org.junit.Assert.assertTrue(c.moveToFirst())
+                org.junit.Assert.assertEquals(0, c.getInt(0))
+            }
+            db.query("SELECT COUNT(*) FROM photos").use { c -> org.junit.Assert.assertTrue(c.moveToFirst()) }
+        }
+    }
+
     /*
      * ============================================================
      * 新增迁移时，取消注释并改成实际的版本号
