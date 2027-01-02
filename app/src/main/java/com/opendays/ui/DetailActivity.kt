@@ -395,7 +395,10 @@ class DetailActivity : AppCompatActivity() {
         }
     }
 
-    /** 按当前事件生成与页面一致的海报位图（在后台线程调用） */
+    /**
+     * 按当前事件生成分享长图（版式对齐参考分享图：粉色波点底 + 顶部品牌/日期 + 大卡片 + 底部本应用品牌行）。
+     * 在后台线程调用。
+     */
     private fun renderPoster(e: EventEntity): Bitmap {
         val today = DateHelper.todayZero()
         val snap = snapshot(e, today)
@@ -404,25 +407,14 @@ class DetailActivity : AppCompatActivity() {
             state = snap.state,
             includeDueDate = e.includeDueDate
         )
-        val bandColor = ContextCompat.getColor(
-            this,
-            when (snap.state) {
-                FormatHelper.State.UPCOMING, FormatHelper.State.TODAY -> R.color.card_header_upcoming
-                FormatHelper.State.PASSED, FormatHelper.State.ACCUMULATED -> R.color.card_header_past
-            }
-        )
-        val lunar = if (e.lunarCalendar) LunarCalendar.from(snap.due).fullText() else null
-        val repeat = if (e.repeat != RepeatResolver.RepeatType.NONE) repeatLabel(this, e.repeat, e.interval) else null
         val data = CardPosterRenderer.buildPosterData(
             headline = headline,
             state = snap.state,
             dayCount = snap.dayCount,
             dueDate = snap.due,
-            bandColor = bandColor,
-            lunar = lunar,
-            repeat = repeat
+            today = Calendar.getInstance()
         )
-        return CardPosterRenderer.render(data)
+        return CardPosterRenderer.render(this, data)
     }
 
     // ---------------------------------------------------------------

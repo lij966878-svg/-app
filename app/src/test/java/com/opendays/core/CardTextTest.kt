@@ -63,4 +63,21 @@ class CardTextTest {
         val file = CardText.exportFileName(long, now)
         assertTrue(file.startsWith("倒数日_" + "一".repeat(20) + "_20261229_162549.png"))
     }
+
+    @Test
+    fun `分享图顶部日期行按保存当天生成并固定补零`() {
+        assertEquals("TODAY 2027 · 01 · 02", CardText.todayLine(cal(2027, 1, 2)))
+        assertEquals("TODAY 2026 · 12 · 29", CardText.todayLine(cal(2026, 12, 29)))
+    }
+
+    @Test
+    fun `分享图超大天数按位数缩小且不会超出卡片`() {
+        assertEquals(250f, CardText.posterNumberSizePx("今天"))
+        assertEquals(372f, CardText.posterNumberSizePx("41"))
+        assertEquals(372f, CardText.posterNumberSizePx("128"))
+        assertEquals(330f, CardText.posterNumberSizePx("1024"))
+        assertEquals(280f, CardText.posterNumberSizePx("10000"))
+        assertTrue(CardText.posterNumberSizePx("123456") < CardText.posterNumberSizePx("12345"))
+        assertTrue(CardText.posterNumberSizePx("1234567") < CardText.posterNumberSizePx("123456"))
+    }
 }

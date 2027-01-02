@@ -58,6 +58,27 @@ object CardText {
         else -> 52f
     }
 
+    /**
+     * 保存图片顶部日期行：`TODAY 2027 · 01 · 02`（按保存当天生成，格式与常见倒数日分享图一致）。
+     */
+    fun todayLine(now: Calendar = Calendar.getInstance()): String = String.format(
+        Locale.US, "TODAY %04d · %02d · %02d",
+        now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH)
+    )
+
+    /**
+     * 保存图片里超大天数的字号（px，画布宽 1200）：位数越多字号越小；「今天」用中等字号。
+     * 2~3 位数字用同一档（3 位也放得下卡片宽度），4 位以上逐档缩小，保证不会被卡片裁掉。
+     */
+    fun posterNumberSizePx(text: String): Float = when {
+        text == "今天" -> 250f
+        text.length <= 3 -> 372f
+        text.length == 4 -> 330f
+        text.length == 5 -> 280f
+        text.length == 6 -> 240f
+        else -> 200f
+    }
+
     /** 导出图片文件名：倒数日_事件名_yyyyMMdd_HHmmss.png（去掉文件名非法字符，事件名最多 20 字，避免部分文件系统路径过长） */
     fun exportFileName(eventName: String, now: Calendar = Calendar.getInstance()): String {
         val safe = eventName.trim()

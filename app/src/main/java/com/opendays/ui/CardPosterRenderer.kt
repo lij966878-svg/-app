@@ -3,18 +3,18 @@ package com.opendays.ui
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import com.opendays.R
 import com.opendays.core.CardText
 import com.opendays.core.FormatHelper
 import java.io.File
@@ -22,194 +22,240 @@ import java.io.FileOutputStream
 import java.util.Calendar
 
 /**
- * 「存为图片 / 分享」用的卡片海报渲染器：用 Canvas 直接画出和详情页一致的卡片
- * （深夜蓝渐变背景 + 顶部彩色标题条 + 大数字 + 日期行），输出高清 PNG。
+ * 「存为图片 / 分享」用的分享卡片海报渲染器。
  *
- * 为什么单独画而不是截屏 View：
- *  - 输出尺寸稳定（1080×1920 分享长图比例），不受当前屏幕分辨率/深色模式影响；
- *  - 包含完整卡片，不依赖界面测量；保存/分享都复用同一张图。
+ * 版式对齐常见倒数日 App 的分享长图（1200×1329）：
+ *
+ *   ┌──────────────────────────────────────────┐
+ *   │  粉色波点底 + 顶部品牌标题（衬线粗体）        │  ← 顶部区 252px
+ *   │  ────  TODAY 2027 · 01 · 02  ────        │
+ *   │  ┌────────────────────────────────────┐  │
+ *   │  │  彩色标题条：在一起已经                  │  │  ← 卡片 252..1117
+ *   │  ├────────────────────────────────────┤  │
+ *   │  │                                    │  │
+ *   │  │              41                    │  │  ← 超大天数（深灰）
+ *   │  │                                    │  │
+ *   │  │        起始日：2026-11-22 星期日      │  │  ← 灰色日期行
+ *   │  └────────────────────────────────────┘  │
+ *   │   [本应用图标] 倒数日 · OpenDays            │  ← 底部品牌区 212px
+ *   └──────────────────────────────────────────┘
+ *
+ * 所有元素都用固定坐标 + 实测字体度量居中：上下留白接近对称（顶部 252px / 底部 212px），
+ * 大数字在「标题条下沿 ~ 日期行上沿」之间垂直居中，不再出现字被卡片/水印盖住的问题。
+ * 底部品牌使用本应用自己的图标（ic_launcher）与自己的名字（倒数日 · OpenDays）。
  */
 object CardPosterRenderer {
 
-    /** 输出图片宽高（9:16 长图，适合微信/朋友圈/小红书分享） */
-    const val WIDTH = 1080
-    const val HEIGHT = 1920
+    /** 输出图片宽高（与参考分享图一致：1200×1329） */
+    const val WIDTH = 1200
+    const val HEIGHT = 1329
+
+    // 颜色（取自参考分享图）
+    private const val COLOR_BG = 0xFFF4BFC5.toInt()
+    private const val COLOR_DOT = 0xFFF6D3D9.toInt()
+    private const val COLOR_BRAND_TITLE = 0xFFE37487.toInt()
+    private const val COLOR_BAND = 0xFFF68191.toInt()
+    private const val COLOR_NUMBER = 0xFF404040.toInt()
+    private const val COLOR_DATE = 0xFF909090.toInt()
+
+    // 布局尺寸（px，画布宽 1200）
+    private const val CARD_LEFT = 94f
+    private const val CARD_RIGHT = 1106f
+    private const val CARD_TOP = 252f
+    private const val CARD_BOTTOM = 1117f
+    private const val CARD_RADIUS = 34f
+    private const val BAND_HEIGHT = 175f
+    private const val TITLE_CENTER_Y = 118f
+    private const val SUBTITLE_CENTER_Y = 198f
+    private const val SUBTITLE_LINE_LEFT = 175f
+    private const val SUBTITLE_LINE_RIGHT = 1024f
+
+    /** 本应用品牌（顶部英文名 / 底部中文名 · 英文名） */
+    private const val BRAND_TITLE = "OpenDays"
+    private const val BRAND_TEXT = "倒数日 · OpenDays"
 
     /** 卡片内容（纯数据，便于从事件构造） */
     data class PosterData(
         val headline: String,
         val numberText: String,
         val footer: String,
-        val bandColor: Int,
-        val lunarLine: String? = null,
-        val repeatLine: String? = null
+        /** 顶部日期行，如 `TODAY 2027 · 01 · 02`（保存当天） */
+        val todayLine: String
     )
 
     /**
-     * 把动态照片式「大卡片」画到一张位图。
+     * 把事件画成分享长图位图（在后台线程调用；调用方负责在保存/分享后 recycle）。
      *
-     * @param bandColor 标题条颜色：倒数/今天用蓝色，已过用橙色（与列表卡片一致）
+     * @param context 用于读取本应用自己的桌面图标（ic_launcher）作为底部封面
      */
-    fun render(data: PosterData): Bitmap {
+    fun render(context: Context, data: PosterData): Bitmap {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val w = WIDTH.toFloat()
         val h = HEIGHT.toFloat()
 
-        // 1) 暖木色背景：和详情页的 wood_texture 木纹底同色系（竖向渐变 + 木板拼缝 + 木纹细线）
-        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, 0f, 0f, h,
-                intArrayOf(Color.parseColor("#D6AD76"), Color.parseColor("#C99D63"), Color.parseColor("#B88A52")),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP
+        // 1) 粉色底
+        canvas.drawColor(COLOR_BG)
+
+        // 2) 波点：两套行交错排列（行距 74.5，列距 136，奇数行错开 68），圆点半径 20.5
+        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_DOT }
+        val dotRadius = 20.5f
+        val colPitch = 136f
+        val rowPitch = 74.5f
+        var row = 0
+        var cy = 22f
+        while (cy - dotRadius < h) {
+            val offset = if (row % 2 == 0) 22f else 22f + colPitch / 2f
+            var cx = offset
+            while (cx - dotRadius < w) {
+                canvas.drawCircle(cx, cy, dotRadius, dotPaint)
+                cx += colPitch
+            }
+            cy += rowPitch
+            row++
+        }
+
+        // 3) 顶部品牌标题（衬线粗体，深粉）
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_BRAND_TITLE
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            textSize = 92f
+        }
+        fitTextSize(titlePaint, BRAND_TITLE, 880f, 92f, 48f)
+        drawCenteredIn(canvas, BRAND_TITLE, w / 2f, TITLE_CENTER_Y, titlePaint)
+
+        // 4) 顶部日期行：左右两条白线 + 中间白色衬线字
+        val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            textSize = 40f
+        }
+        fitTextSize(subtitlePaint, data.todayLine, 640f, 40f, 26f)
+        drawCenteredIn(canvas, data.todayLine, w / 2f, SUBTITLE_CENTER_Y, subtitlePaint)
+        val halfText = subtitlePaint.measureText(data.todayLine) / 2f
+        val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            strokeWidth = 3f
+            strokeCap = Paint.Cap.ROUND
+        }
+        val gap = 36f
+        val leftLineEnd = w / 2f - halfText - gap
+        if (leftLineEnd > SUBTITLE_LINE_LEFT + 24f) {
+            canvas.drawLine(SUBTITLE_LINE_LEFT, SUBTITLE_CENTER_Y, leftLineEnd, SUBTITLE_CENTER_Y, linePaint)
+        }
+        val rightLineStart = w / 2f + halfText + gap
+        if (rightLineStart < SUBTITLE_LINE_RIGHT - 24f) {
+            canvas.drawLine(rightLineStart, SUBTITLE_CENTER_Y, SUBTITLE_LINE_RIGHT, SUBTITLE_CENTER_Y, linePaint)
+        }
+
+        // 5) 白色大卡片 + 柔和投影（阴影只向下/向外扩散，不遮挡卡片内容）
+        val cardRect = RectF(CARD_LEFT, CARD_TOP, CARD_RIGHT, CARD_BOTTOM)
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        for (i in 1..6) {
+            shadowPaint.color = Color.argb(9, 150, 60, 75)
+            val spread = i * 2.4f
+            canvas.drawRoundRect(
+                RectF(CARD_LEFT - spread * 0.5f, CARD_TOP + 6f, CARD_RIGHT + spread * 0.5f, CARD_BOTTOM + 8f + spread),
+                CARD_RADIUS + spread, CARD_RADIUS + spread, shadowPaint
             )
         }
-        canvas.drawRect(0f, 0f, w, h, bgPaint)
-        // 木板拼缝（3 条竖缝，对应 360dp 宽里的 3 块木板）
-        val seamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#33745430")
-            strokeWidth = 6f
+        val cardPath = Path().apply {
+            addRoundRect(cardRect, CARD_RADIUS, CARD_RADIUS, Path.Direction.CW)
         }
-        val plank = w / 3f
-        for (i in 1..2) {
-            val x = plank * i + (i - 1) * 22f
-            canvas.drawLine(x, 0f, x, h, seamPaint)
-        }
-        // 木纹细线：每条木板内 3 条略微弯曲的深色纹路
-        val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#1A6B4A24")
-            strokeWidth = 3f
-            style = Paint.Style.STROKE
-        }
-        val grainPath = Path()
-        for (board in 0 until 3) {
-            for (g in 0 until 3) {
-                val gx = board * plank + 46f + g * 82f
-                grainPath.reset()
-                grainPath.moveTo(gx, 0f)
-                var y = 0f
-                while (y < h) {
-                    grainPath.quadTo(gx + 14f, y + h / 8f, gx, y + h / 4f)
-                    y += h / 4f
-                }
-                canvas.drawPath(grainPath, grainPaint)
-            }
-        }
+        canvas.drawPath(cardPath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
 
-        // 2) 顶部小标题
-        val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(235, 255, 255, 255)
-            textSize = 46f
-            textAlign = Paint.Align.CENTER
-            letterSpacing = 0.1f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        }
-        canvas.drawText("倒数日", w / 2f, 250f, brandPaint)
-
-        // 3) 白色大卡片
-        val cardLeft = 72f
-        val cardRight = w - 72f
-        val cardTop = 360f
-        val cardBottom = 1310f
-        val corner = 52f
-        val cardRect = RectF(cardLeft, cardTop, cardRight, cardBottom)
-        // 卡片投影（两层，手绘更接近真实 elevation）
-        val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(38, 0, 0, 0) }
-        canvas.drawRoundRect(RectF(cardLeft - 4f, cardTop + 12f, cardRight + 4f, cardBottom + 18f), corner + 6f, corner + 6f, shadow)
-        val shadow2 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(28, 0, 0, 0) }
-        canvas.drawRoundRect(RectF(cardLeft - 10f, cardTop + 24f, cardRight + 10f, cardBottom + 40f), corner + 12f, corner + 12f, shadow2)
-        val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        canvas.drawRoundRect(cardRect, corner, corner, cardPaint)
-
-        // 4) 顶部彩色标题条（只圆上两角）
-        val bandHeight = 196f
-        val footHeight = 150f
-        val bandPath = Path().apply {
-            addRoundRect(RectF(cardLeft, cardTop, cardRight, cardTop + bandHeight + 60f), 52f, 52f, Path.Direction.CW)
-            // 把下沿拉直：再画一个矩形覆盖底部圆角
-            addRect(cardLeft, cardTop + bandHeight, cardRight, cardTop + bandHeight + 60f, Path.Direction.CW)
-        }
-        val bandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = data.bandColor }
+        // 6) 顶部彩色标题条（只圆上两角：用卡片路径裁切后画矩形）
+        val bandBottom = CARD_TOP + BAND_HEIGHT
         canvas.save()
-        canvas.clipRect(cardLeft, cardTop, cardRight, cardTop + bandHeight)
-        canvas.drawPath(bandPath, bandPaint)
+        canvas.clipPath(cardPath)
+        canvas.drawRect(CARD_LEFT, CARD_TOP, CARD_RIGHT, bandBottom, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BAND })
         canvas.restore()
 
-        // 5) 标题条文字
-        val headlineSize = fitTextSize(data.headline, cardRight - cardLeft - 80f, 72f, 40f)
+        // 7) 标题条文字（白字粗体，自动缩放到卡片宽度内）
         val headlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            textSize = headlineSize
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textSize = 62f
         }
-        drawCenteredIn(canvas, data.headline, (cardLeft + cardRight) / 2f, cardTop + bandHeight / 2f, headlinePaint)
+        fitTextSize(headlinePaint, data.headline, CARD_RIGHT - CARD_LEFT - 96f, 62f, 32f)
+        drawCenteredIn(canvas, data.headline, w / 2f, CARD_TOP + BAND_HEIGHT / 2f + 3f, headlinePaint)
 
-        // 6) 大数字
-        val numberSize = CardText.numberTextSizeSp(data.numberText) * 3.4f
+        // 8) 大数字：在「标题条下沿 ~ 日期行」之间垂直居中（中心 y = 718，与参考图一致）
+        val dateCenterY = CARD_BOTTOM - 92f
+        val numberCenterY = (bandBottom + dateCenterY) / 2f - 8f
         val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#1C1C1E")
-            textSize = numberSize
+            color = COLOR_NUMBER
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textSize = CardText.posterNumberSizePx(data.numberText)
         }
-        val numberCenterY = cardTop + bandHeight + (cardBottom - cardTop - bandHeight) * 0.42f
+        fitTextSize(numberPaint, data.numberText, CARD_RIGHT - CARD_LEFT - 140f, numberPaint.textSize, 110f)
         drawCenteredIn(canvas, data.numberText, w / 2f, numberCenterY, numberPaint)
 
-        // 7) 底部日期行
-        // 7) 底部浅灰日期条 + 日期行（和页面一样：浅灰底、灰字、圆角底边）
-        val footRect = RectF(cardLeft, cardBottom - footHeight, cardRight, cardBottom)
-        val footBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F6F4F0") }
-        canvas.save()
-        canvas.clipRect(cardLeft, cardBottom - footHeight, cardRight, cardBottom)
-        canvas.drawRoundRect(RectF(cardLeft, cardTop, cardRight, cardBottom), corner, corner, footBg)
-        canvas.restore()
-        val dashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#D8CDBA")
-            strokeWidth = 3f
-            pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f, 10f), 0f)
-        }
-        canvas.drawLine(cardLeft + 36f, cardBottom - footHeight, cardRight - 36f, cardBottom - footHeight, dashPaint)
-        val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#8A8A8E")
-            textSize = 54f
+        // 9) 卡片底部灰色日期行（居中，自动缩放保证不超出卡片）
+        val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_DATE
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        }
-        drawCenteredIn(canvas, data.footer, w / 2f, cardBottom - footHeight / 2f, footerPaint)
-
-        // 8) 附加信息（农历/重复）小字，在卡片下方居中
-        val extraPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(235, 255, 255, 255)
-            textSize = 46f
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        }
-        val extras = listOfNotNull(data.lunarLine, data.repeatLine).filter { it.isNotBlank() }
-        extras.forEachIndexed { i, line ->
-            canvas.drawText(line, w / 2f, cardBottom + 130f + i * 76f, extraPaint)
-        }
-
-        // 9) 底部水印
-        val footerBrand = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(190, 255, 255, 255)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
             textSize = 40f
-            textAlign = Paint.Align.CENTER
         }
-        canvas.drawText("OpenDays · 倒数日", w / 2f, h - 150f, footerBrand)
+        fitTextSize(datePaint, data.footer, CARD_RIGHT - CARD_LEFT - 100f, 40f, 24f)
+        drawCenteredIn(canvas, data.footer, w / 2f, dateCenterY, datePaint)
+
+        // 10) 底部品牌行：本应用自己的图标（桌面图标 ic_launcher） + 「倒数日 · OpenDays」
+        val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.LEFT
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textSize = 58f
+            setShadowLayer(5f, 0f, 2f, Color.argb(55, 150, 70, 85))
+        }
+        fitTextSize(brandPaint, BRAND_TEXT, 760f, 58f, 34f)
+        val textWidth = brandPaint.measureText(BRAND_TEXT)
+        val iconSize = 118f
+        val iconGap = 22f
+        val totalWidth = iconSize + iconGap + textWidth
+        val startX = (w - totalWidth) / 2f
+        val brandCenterY = (CARD_BOTTOM + h) / 2f
+        val icon = loadAppIcon(context, iconSize.toInt())
+        canvas.drawBitmap(icon, startX, brandCenterY - iconSize / 2f - 2f, null)
+        if (icon !== appIconCache) icon.recycle()
+        val metrics = brandPaint.fontMetrics
+        val baseline = brandCenterY - (metrics.ascent + metrics.descent) / 2f
+        canvas.drawText(BRAND_TEXT, startX + iconSize + iconGap, baseline, brandPaint)
+
         return bitmap
     }
 
-    /** 根据文本长度收缩字号，保证标题条一行放得下 */
-    private fun fitTextSize(text: String, maxWidth: Float, startSp: Float, minSp: Float): Float {
-        val paint = Paint().apply { textSize = startSp }
-        var size = startSp
-        while (size > minSp && paint.measureText(text) > maxWidth) {
+    /** 解码后的桌面图标缓存（按需缩放），避免每次保存都重新解码 */
+    @Volatile
+    private var appIconCache: Bitmap? = null
+
+    /** 读取本应用自己的桌面图标（ic_launcher），inScaled=false 保证按原始像素取到最高清版本 */
+    private fun loadAppIcon(context: Context, size: Int): Bitmap {
+        val cached = appIconCache
+        if (cached != null && !cached.isRecycled && cached.width == size) return cached
+        val opts = BitmapFactory.Options().apply { inScaled = false }
+        val raw = BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher, opts)
+            ?: return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val scaled = if (raw.width == size) raw else Bitmap.createScaledBitmap(raw, size, size, true).also {
+            if (raw !== it) raw.recycle()
+        }
+        appIconCache = scaled
+        return scaled
+    }
+
+    /** 根据文本长度收缩字号，保证单行放得下 */
+    private fun fitTextSize(paint: Paint, text: String, maxWidth: Float, startSize: Float, minSize: Float) {
+        var size = startSize
+        paint.textSize = size
+        while (size > minSize && paint.measureText(text) > maxWidth) {
             size -= 2f
             paint.textSize = size
         }
-        return size
     }
 
     /** 以 (cx, cy) 为中心绘制单行文字（垂直按字形度量居中） */
@@ -278,25 +324,20 @@ object CardPosterRenderer {
     }
 
     /**
-     * 把「事件 + 今天」组装成海报数据。
+     * 把「事件 + 今天」组装成分享图数据。
      *
-     * @param lunar 农历行文字（可空）
-     * @param repeat 重复说明（可空）
+     * @param today 保存当天（顶部 TODAY 日期行用）
      */
     fun buildPosterData(
         headline: String,
         state: FormatHelper.State,
         dayCount: Long,
         dueDate: Calendar,
-        bandColor: Int,
-        lunar: String?,
-        repeat: String?
+        today: Calendar = Calendar.getInstance()
     ): PosterData = PosterData(
         headline = headline,
         numberText = CardText.numberText(state, dayCount),
         footer = CardText.footer(state, dueDate),
-        bandColor = bandColor,
-        lunarLine = lunar,
-        repeatLine = repeat
+        todayLine = CardText.todayLine(today)
     )
 }
